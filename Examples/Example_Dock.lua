@@ -1,5 +1,5 @@
 --[[
-	Contoh hub NexUI v3.3 versi DOCK: bar kecil di tepi layar, tile ke-4 dst masuk menu titik tiga,
+	Contoh hub NexUI v3.4 versi DOCK: bar kecil di tepi layar, tile ke-4 dst masuk menu titik tiga,
 	tap tile buka panel, bar bisa digeser dan snap ke Left / Right / Top / Bottom.
 	Tidak ada tombol minimize dan tombol buka bulat: bar itu sendiri yang selalu terlihat.
 
@@ -19,7 +19,7 @@ end
 
 -- Icon gambar (Lucide). Butuh executor dengan writefile + getcustomasset; kalau tidak ada,
 -- icon otomatis jadi huruf/simbol sederhana.
-NexUI:LoadIconSet("lucide", "https://raw.githubusercontent.com/oxxsha/NexUI/main/LucideIcons.lua")
+NexUI:LoadIconSet("lucide", "https://raw.githubusercontent.com/oxxsha/NexUI/main/Icons/LucideIcons.lua")
 
 NexUI.ConfigFolder = "MyHub" -- folder config di workspace executor
 

@@ -1,58 +1,17 @@
 --[[
-	NexUI v3 — Roblox Luau (ModuleScript)
-	Taruh di ReplicatedStorage dengan nama "UILibrary" (nama lama dipertahankan
-	supaya script v2 tetap jalan), dipakai dari LocalScript.
-
-	Baru di v3.3.1
-	- Glyph cadangan icon hanya memakai karakter ASCII (sebelumnya simbol yang tidak ada di font Roblox
-	  tampil sebagai kotak).
-	- LucideIcons.lua: 23 icon PNG (di-embed) untuk executor. Library:LoadIconSet("lucide", url).
-
-	Baru di v3.3
-	- Dihapus dari Window: tombol minimize dan tombol buka bulat (OpenButton, ikon garis tiga).
-	  Untuk panel yang menciut jadi bar di tepi layar, pakai Library:CreateDock (lihat Example_Dock.lua).
-
-	Baru di v3.2 (executor + hub)
-	- Jalan di Studio (ModuleScript) DAN executor: local NexUI = loadstring(game:HttpGet(URL))()
-	  Parent GUI otomatis: gethui() -> CoreGui -> PlayerGui (Library.ParentMode = "Auto"|"PlayerGui",
-	  atau isi Library.Parent sendiri). Menjalankan ulang script mengganti UI lama (Name sama).
-	- Library:Unload() menghapus semua UI.
-	- Flags + Config: Toggle{ Flag = "esp" } -> Library.Flags.esp. Library:SaveConfig/LoadConfig/
-	  GetConfigs/DeleteConfig/SetAutoLoad/AutoLoad, dan tab:AddConfigManager() siap pakai.
-	- Elemen baru: AddCode, AddSpace, AddImage, AddTag, AddPopup, AddTabSection (+ alias AddInput,
-	  AddProgressBar), Window:Dialog / Dock:Dialog, Section bisa di-collapse.
-	- Icon tanpa spritesheet: glyph fallback otomatis. Library:LoadIconSet("lucide", url | table | ModuleScript).
-	- Animasi buka/tutup, notifikasi bertipe.
-	- Gerakan lebih halus: easing Quint default, toggle knob "liquid", thumb slider.
-
-	Baru di v3.1
-	- Elemen baru: AddKeybind, AddMultiDropdown, AddColorPicker, AddStepper,
-	  AddProgress, AddDivider.
-	- AddButton sekarang mengembalikan object: :SetText(t), :SetDisabled(bool), :Fire().
-
-	Baru di v3
-	- Dock bisa digeser. Tahan tile/bar lalu geser: ghost putus-putus muncul di sisi
-	  layar tujuan, lepas = snap ke Left / Right / Top / Bottom.
-	  Library:CreateDock{ Draggable = true, OnMoved = function(edge) end }
-	  dock:SetPosition("Left") / dock:GetPosition()
-	- Tema live. Window/Dock:SetAccent(color), :SetMode("Dark"|"Light"),
-	  :SetStyle("Nex"|"Geist"), :SetTheme{...}, :OnThemeChanged(fn).
-	  Semua elemen yang sudah dibuat ikut berubah warna.
-	- Elemen baru: AddColorSwatches, AddAccentPicker, AddThemeControls, AddParagraph.
-	- Style "Geist" (skala warna Vercel Geist) + FontFamily opsional
-	  (upload Geist sebagai Font Family, lalu FontFamily = "rbxassetid://<id>").
-	- Icon set: lucide, solar, sf, geist (+ RegisterIconSet).
-	  Nama pendek dicari otomatis di set aktif: "house" -> solar "home-2-linear".
-	  Library:SetDefaultIconSet("solar") mengganti semua icon sekaligus.
-
-	Ukuran touch (phone) dibuat lebih ringkas: tile/baris 42, teks 13, ikon 20.
-	  CreateDock default MaxVisible = 3 di semua perangkat. PanelSize default
-	  290x240 di touch dan 320x320 di desktop. Isi MaxVisible / PanelSize untuk menimpa.
-
-	Icon: tiap set = ModuleScript child UILibrary bernama <Set>Icons
-	      (LucideIcons, SolarIcons, SfIcons, GeistIcons). Dibuat oleh make_icon_sheet.py.
-	      Atau Library:RegisterIconSet("nama", function(iconName) ... end).
+	NexUI v3.4.0 -- UI library Roblox (Luau), executor dan Studio.
+	FILE INI HASIL BUILD. Jangan diedit langsung: ubah file di src/ lalu jalankan `python3 build.py`.
+	Dokumentasi: README.md | Riwayat versi: CHANGELOG.md
 ]]
+
+local MODULES = {}
+
+----------------------------------------------------------------------
+-- src/Core/Services.lua
+----------------------------------------------------------------------
+MODULES["Core/Services"] = function(...)
+-- NexUI | Core/Services | Service Roblox (cloneref bila ada) dan referensi script host.
+local NX = ...
 
 -- Executor: cloneref (kalau ada) dipakai untuk semua service.
 local cloneref = cloneref or function(x)
@@ -79,6 +38,7 @@ local Players = getService("Players")
 local GuiService = getService("GuiService")
 local HttpService = getService("HttpService")
 local CoreGui = getService("CoreGui")
+local RunService = getService("RunService")
 
 -- `script` hanya ada di Studio; di executor nilnya.
 local hostScript
@@ -91,9 +51,26 @@ do
 	end
 end
 
+NX.CoreGui = CoreGui
+NX.GuiService = GuiService
+NX.HttpService = HttpService
+NX.Players = Players
+NX.TweenService = TweenService
+NX.UserInputService = UserInputService
+NX.hostScript = hostScript
+NX.RunService = RunService
+end
+
+----------------------------------------------------------------------
+-- src/Core/State.lua
+----------------------------------------------------------------------
+MODULES["Core/State"] = function(...)
+-- NexUI | Core/State | Tabel Library + nilai default (versi, parent GUI, folder config, tema dan icon default).
+local NX = ...
+
 local Library = {}
 Library.__index = Library
-Library.Version = "3.3.1"
+Library.Version = "3.4.0"
 Library.ParentMode = "Auto" -- "Auto" | "PlayerGui"
 Library.Parent = nil -- isi Instance sendiri untuk menimpa
 Library.ConfigFolder = "NexUI" -- folder config/cache di executor
@@ -107,9 +84,17 @@ Library.DefaultStyle = "Nex"
 Library.DefaultMode = "Dark"
 Library.FontFamily = nil -- contoh: "rbxassetid://1234567890" (Font Family Geist milikmu)
 
+NX.Library = Library
+end
+
 ----------------------------------------------------------------------
--- Tema (preset)
+-- src/Core/Themes.lua
 ----------------------------------------------------------------------
+MODULES["Core/Themes"] = function(...)
+-- NexUI | Core/Themes | Preset tema Nex dan Geist (Dark/Light) serta swatch aksen bawaan.
+local NX = ...
+
+local Library = NX.Library
 
 Library.Presets = {
 	-- Gaya default, sama dengan mockup.
@@ -167,6 +152,16 @@ Library.AccentPresets = {
 	{ Name = "Green", Color = Color3.fromRGB(34, 197, 94) },
 	{ Name = "Amber", Color = Color3.fromRGB(245, 158, 11) },
 }
+end
+
+----------------------------------------------------------------------
+-- src/Core/Metrics.lua
+----------------------------------------------------------------------
+MODULES["Core/Metrics"] = function(...)
+-- NexUI | Core/Metrics | Radius sudut dan ukuran komponen (touch vs desktop).
+local NX = ...
+
+local UserInputService = NX.UserInputService
 
 -- Radius sudut.
 local R = { Window = 14, Bar = 22, Panel = 16, Popup = 16, Row = 10, Item = 10 }
@@ -188,9 +183,18 @@ local function getMetrics()
 	}
 end
 
+NX.R = R
+NX.getMetrics = getMetrics
+end
+
 ----------------------------------------------------------------------
--- Helpers
+-- src/Core/Util.lua
 ----------------------------------------------------------------------
+MODULES["Core/Util"] = function(...)
+-- NexUI | Core/Util | Pembantu dasar: create, corner, padding, tween, fire, deteksi pointer.
+local NX = ...
+
+local TweenService = NX.TweenService
 
 local function create(class, props, children)
 	local inst = Instance.new(class)
@@ -253,6 +257,25 @@ local function isMove(input)
 	return input.UserInputType == Enum.UserInputType.MouseMovement
 		or input.UserInputType == Enum.UserInputType.Touch
 end
+
+NX.circle = circle
+NX.corner = corner
+NX.create = create
+NX.fire = fire
+NX.isMove = isMove
+NX.isPointer = isPointer
+NX.padding = padding
+NX.tween = tween
+end
+
+----------------------------------------------------------------------
+-- src/Core/Gui.lua
+----------------------------------------------------------------------
+MODULES["Core/Gui"] = function(...)
+-- NexUI | Core/Gui | ScreenGui: pilih parent (gethui/CoreGui/PlayerGui) dan ukuran layar tersedia.
+local NX = ...
+
+local CoreGui, Library, Players, create = NX.CoreGui, NX.Library, NX.Players, NX.create
 
 local function pickParent()
 	if Library.Parent then
@@ -319,9 +342,19 @@ local function guiOrigin(gui)
 	return o
 end
 
+NX.availableSize = availableSize
+NX.guiOrigin = guiOrigin
+NX.newScreenGui = newScreenGui
+end
+
 ----------------------------------------------------------------------
--- Font (Gotham bawaan, atau Font Family sendiri, mis. Geist)
+-- src/Core/Theme.lua
 ----------------------------------------------------------------------
+MODULES["Core/Theme"] = function(...)
+-- NexUI | Core/Theme | Font, binding warna ke tema (bind/refreshTheme), mixin Themable, stroke dan label.
+local NX = ...
+
+local Library, create, fire, tween = NX.Library, NX.create, NX.fire, NX.tween
 
 local FONT_ENUM = {
 	Regular = Enum.Font.Gotham,
@@ -484,9 +517,24 @@ local function activeColor(t)
 	return t.Element:Lerp(t.Accent, 0.14)
 end
 
+NX.Themable = Themable
+NX.activeColor = activeColor
+NX.bind = bind
+NX.fontFace = fontFace
+NX.initTheme = initTheme
+NX.label = label
+NX.stroke = stroke
+end
+
 ----------------------------------------------------------------------
--- Icon sets (lucide, solar, sf, geist, dll)
+-- src/Core/Icons.lua
 ----------------------------------------------------------------------
+MODULES["Core/Icons"] = function(...)
+-- NexUI | Core/Icons | Icon set (Lucide dll), provider, glyph cadangan, makeIcon.
+local NX = ...
+
+local Library, bind, create, fontFace = NX.Library, NX.bind, NX.create, NX.fontFace
+local hostScript = NX.hostScript
 
 local iconSets = {}
 local warnedSets = {}
@@ -721,9 +769,19 @@ local function makeIcon(owner, parent, icon, size, colorSrc)
 	return img
 end
 
+NX.applyIcon = applyIcon
+NX.makeIcon = makeIcon
+end
+
 ----------------------------------------------------------------------
--- Elements (dipakai Tab dan Section)
+-- src/Elements/Base.lua
 ----------------------------------------------------------------------
+MODULES["Elements/Base"] = function(...)
+-- NexUI | Elements/Base | Tabel Elements + pembantu baris (newRow, rowLabel).
+local NX = ...
+
+local R, bind, corner, create = NX.R, NX.bind, NX.corner, NX.create
+local label, stroke = NX.label, NX.stroke
 
 local Elements = {}
 
@@ -752,6 +810,21 @@ local function rowLabel(self, row, text, rightPad)
 	}, "Medium", "Text")
 end
 
+NX.Elements = Elements
+NX.newRow = newRow
+NX.rowLabel = rowLabel
+end
+
+----------------------------------------------------------------------
+-- src/Elements/Label.lua
+----------------------------------------------------------------------
+MODULES["Elements/Label"] = function(...)
+-- NexUI | Elements/Label | AddLabel.
+local NX = ...
+
+local Elements, bind, fontFace, newRow = NX.Elements, NX.bind, NX.fontFace, NX.newRow
+local rowLabel = NX.rowLabel
+
 function Elements:AddLabel(text)
 	local W = self.Window
 	local row = newRow(self, 32)
@@ -764,6 +837,17 @@ function Elements:AddLabel(text)
 	end
 	return obj
 end
+end
+
+----------------------------------------------------------------------
+-- src/Elements/Paragraph.lua
+----------------------------------------------------------------------
+MODULES["Elements/Paragraph"] = function(...)
+-- NexUI | Elements/Paragraph | AddParagraph.
+local NX = ...
+
+local Elements, R, bind, corner = NX.Elements, NX.R, NX.bind, NX.corner
+local create, label, padding, stroke = NX.create, NX.label, NX.padding, NX.stroke
 
 -- Teks panjang yang otomatis wrap (cocok untuk tab About).
 function Elements:AddParagraph(o)
@@ -812,6 +896,17 @@ function Elements:AddParagraph(o)
 	end
 	return obj
 end
+end
+
+----------------------------------------------------------------------
+-- src/Elements/Button.lua
+----------------------------------------------------------------------
+MODULES["Elements/Button"] = function(...)
+-- NexUI | Elements/Button | AddButton.
+local NX = ...
+
+local Elements, create, fire, makeIcon = NX.Elements, NX.create, NX.fire, NX.makeIcon
+local newRow, rowLabel, tween = NX.newRow, NX.rowLabel, NX.tween
 
 function Elements:AddButton(o)
 	o = o or {}
@@ -867,6 +962,17 @@ function Elements:AddButton(o)
 	end
 	return obj
 end
+end
+
+----------------------------------------------------------------------
+-- src/Elements/Toggle.lua
+----------------------------------------------------------------------
+MODULES["Elements/Toggle"] = function(...)
+-- NexUI | Elements/Toggle | AddToggle.
+local NX = ...
+
+local Elements, bind, circle, create = NX.Elements, NX.bind, NX.circle, NX.create
+local fire, newRow, rowLabel, tween = NX.fire, NX.newRow, NX.rowLabel, NX.tween
 
 function Elements:AddToggle(o)
 	o = o or {}
@@ -934,6 +1040,18 @@ function Elements:AddToggle(o)
 	end
 	return obj
 end
+end
+
+----------------------------------------------------------------------
+-- src/Elements/Slider.lua
+----------------------------------------------------------------------
+MODULES["Elements/Slider"] = function(...)
+-- NexUI | Elements/Slider | AddSlider.
+local NX = ...
+
+local Elements, UserInputService, bind, circle = NX.Elements, NX.UserInputService, NX.bind, NX.circle
+local create, fire, isMove, isPointer = NX.create, NX.fire, NX.isMove, NX.isPointer
+local label, newRow, stroke, tween = NX.label, NX.newRow, NX.stroke, NX.tween
 
 function Elements:AddSlider(o)
 	o = o or {}
@@ -1033,6 +1151,18 @@ function Elements:AddSlider(o)
 	obj:Set(o.Default or min, true)
 	return obj
 end
+end
+
+----------------------------------------------------------------------
+-- src/Elements/TextBox.lua
+----------------------------------------------------------------------
+MODULES["Elements/TextBox"] = function(...)
+-- NexUI | Elements/TextBox | AddTextBox.
+local NX = ...
+
+local Elements, R, bind, corner = NX.Elements, NX.R, NX.bind, NX.corner
+local create, fire, fontFace, newRow = NX.create, NX.fire, NX.fontFace, NX.newRow
+local rowLabel, stroke = NX.rowLabel, NX.stroke
 
 function Elements:AddTextBox(o)
 	o = o or {}
@@ -1065,6 +1195,18 @@ function Elements:AddTextBox(o)
 	end
 	return obj
 end
+end
+
+----------------------------------------------------------------------
+-- src/Elements/Dropdown.lua
+----------------------------------------------------------------------
+MODULES["Elements/Dropdown"] = function(...)
+-- NexUI | Elements/Dropdown | AddDropdown.
+local NX = ...
+
+local Elements, R, bind, corner = NX.Elements, NX.R, NX.bind, NX.corner
+local create, fire, fontFace, label = NX.create, NX.fire, NX.fontFace, NX.label
+local makeIcon, newRow, rowLabel, tween = NX.makeIcon, NX.newRow, NX.rowLabel, NX.tween
 
 function Elements:AddDropdown(o)
 	o = o or {}
@@ -1189,6 +1331,17 @@ function Elements:AddDropdown(o)
 	end
 	return obj
 end
+end
+
+----------------------------------------------------------------------
+-- src/Elements/ColorSwatches.lua
+----------------------------------------------------------------------
+MODULES["Elements/ColorSwatches"] = function(...)
+-- NexUI | Elements/ColorSwatches | AddColorSwatches.
+local NX = ...
+
+local Elements, bind, circle, create = NX.Elements, NX.bind, NX.circle, NX.create
+local fire, newRow, rowLabel, tween = NX.fire, NX.newRow, NX.rowLabel, NX.tween
 
 -- Baris swatch warna bulat (seperti "Accent" di gambar).
 -- Colors = { Color3, ... }, Default = Color3 atau index.
@@ -1271,6 +1424,16 @@ function Elements:AddColorSwatches(o)
 	end
 	return obj
 end
+end
+
+----------------------------------------------------------------------
+-- src/Elements/AccentPicker.lua
+----------------------------------------------------------------------
+MODULES["Elements/AccentPicker"] = function(...)
+-- NexUI | Elements/AccentPicker | AddAccentPicker.
+local NX = ...
+
+local Elements, Library, fire = NX.Elements, NX.Library, NX.fire
 
 -- Swatch yang langsung mengganti Accent seluruh UI.
 function Elements:AddAccentPicker(o)
@@ -1294,6 +1457,16 @@ function Elements:AddAccentPicker(o)
 	end)
 	return picker
 end
+end
+
+----------------------------------------------------------------------
+-- src/Elements/ThemeControls.lua
+----------------------------------------------------------------------
+MODULES["Elements/ThemeControls"] = function(...)
+-- NexUI | Elements/ThemeControls | AddThemeControls.
+local NX = ...
+
+local Elements, Library = NX.Elements, NX.Library
 
 -- Paket siap pakai untuk tab Theme: Accent + Mode (+ Style kalau ShowStyle = true).
 function Elements:AddThemeControls(o)
@@ -1332,11 +1505,16 @@ function Elements:AddThemeControls(o)
 	end)
 	return out
 end
+end
 
 ----------------------------------------------------------------------
--- Elemen tambahan v3.1: Keybind, MultiDropdown, ColorPicker, Stepper,
--- Progress, Divider
+-- src/Core/Pointer.lua
 ----------------------------------------------------------------------
+MODULES["Core/Pointer"] = function(...)
+-- NexUI | Core/Pointer | Posisi pointer dan konversi warna hex.
+local NX = ...
+
+local GuiService = NX.GuiService
 
 -- Posisi pointer dalam koordinat yang sama dengan AbsolutePosition.
 -- InputObject.Position tidak memasukkan GuiInset, jadi ditambahkan di sini.
@@ -1364,6 +1542,20 @@ local function parseHex(text)
 		tonumber(string.sub(text, 5, 6), 16)
 	)
 end
+
+NX.parseHex = parseHex
+NX.pointerPos = pointerPos
+NX.toHex = toHex
+end
+
+----------------------------------------------------------------------
+-- src/Elements/Divider.lua
+----------------------------------------------------------------------
+MODULES["Elements/Divider"] = function(...)
+-- NexUI | Elements/Divider | AddDivider.
+local NX = ...
+
+local Elements, bind, create, label = NX.Elements, NX.bind, NX.create, NX.label
 
 -- Garis pemisah, opsional dengan teks di kiri.
 function Elements:AddDivider(text)
@@ -1403,6 +1595,18 @@ function Elements:AddDivider(text)
 		})
 	end
 end
+end
+
+----------------------------------------------------------------------
+-- src/Elements/Keybind.lua
+----------------------------------------------------------------------
+MODULES["Elements/Keybind"] = function(...)
+-- NexUI | Elements/Keybind | AddKeybind.
+local NX = ...
+
+local Elements, R, UserInputService, bind = NX.Elements, NX.R, NX.UserInputService, NX.bind
+local corner, create, fire, fontFace = NX.corner, NX.create, NX.fire, NX.fontFace
+local newRow, rowLabel, stroke, tween = NX.newRow, NX.rowLabel, NX.stroke, NX.tween
 
 -- Pengikat tombol keyboard.
 -- Klik tombol -> tekan key baru. Escape = batal, Backspace = kosongkan.
@@ -1485,6 +1689,19 @@ function Elements:AddKeybind(o)
 	end
 	return obj
 end
+end
+
+----------------------------------------------------------------------
+-- src/Elements/MultiDropdown.lua
+----------------------------------------------------------------------
+MODULES["Elements/MultiDropdown"] = function(...)
+-- NexUI | Elements/MultiDropdown | AddMultiDropdown.
+local NX = ...
+
+local Elements, R, bind, corner = NX.Elements, NX.R, NX.bind, NX.corner
+local create, fire, fontFace, label = NX.create, NX.fire, NX.fontFace, NX.label
+local makeIcon, newRow, rowLabel, stroke = NX.makeIcon, NX.newRow, NX.rowLabel, NX.stroke
+local tween = NX.tween
 
 -- Dropdown dengan banyak pilihan. Callback(list) menerima array opsi terpilih
 -- (urutannya mengikuti Options). Default = { "A", "B" }.
@@ -1673,6 +1890,20 @@ function Elements:AddMultiDropdown(o)
 	end
 	return obj
 end
+end
+
+----------------------------------------------------------------------
+-- src/Elements/ColorPicker.lua
+----------------------------------------------------------------------
+MODULES["Elements/ColorPicker"] = function(...)
+-- NexUI | Elements/ColorPicker | AddColorPicker.
+local NX = ...
+
+local Elements, R, UserInputService, bind = NX.Elements, NX.R, NX.UserInputService, NX.bind
+local circle, corner, create, fire = NX.circle, NX.corner, NX.create, NX.fire
+local fontFace, isMove, isPointer, makeIcon = NX.fontFace, NX.isMove, NX.isPointer, NX.makeIcon
+local newRow, parseHex, pointerPos, rowLabel = NX.newRow, NX.parseHex, NX.pointerPos, NX.rowLabel
+local stroke, toHex, tween = NX.stroke, NX.toHex, NX.tween
 
 -- Color picker penuh: kotak saturation/value, bar hue, dan input hex.
 -- Klik baris untuk buka/tutup. Callback(color) dipanggil live saat digeser.
@@ -1916,6 +2147,18 @@ function Elements:AddColorPicker(o)
 	refresh(true)
 	return obj
 end
+end
+
+----------------------------------------------------------------------
+-- src/Elements/Stepper.lua
+----------------------------------------------------------------------
+MODULES["Elements/Stepper"] = function(...)
+-- NexUI | Elements/Stepper | AddStepper.
+local NX = ...
+
+local Elements, R, bind, corner = NX.Elements, NX.R, NX.bind, NX.corner
+local create, fire, fontFace, isPointer = NX.create, NX.fire, NX.fontFace, NX.isPointer
+local label, newRow, rowLabel, stroke = NX.label, NX.newRow, NX.rowLabel, NX.stroke
 
 -- Angka dengan tombol - / +. Tahan tombol untuk mengulang otomatis.
 function Elements:AddStepper(o)
@@ -2007,6 +2250,17 @@ function Elements:AddStepper(o)
 	obj:Set(o.Default or min, true)
 	return obj
 end
+end
+
+----------------------------------------------------------------------
+-- src/Elements/Progress.lua
+----------------------------------------------------------------------
+MODULES["Elements/Progress"] = function(...)
+-- NexUI | Elements/Progress | AddProgress.
+local NX = ...
+
+local Elements, bind, circle, create = NX.Elements, NX.bind, NX.circle, NX.create
+local label, newRow, tween = NX.label, NX.newRow, NX.tween
 
 -- Progress bar hanya-tampil. Set(v) menganimasikan isi bar.
 -- Tanpa Suffix teks kanan menampilkan persen; dengan Suffix menampilkan nilai.
@@ -2062,11 +2316,14 @@ function Elements:AddProgress(o)
 	obj:Set(o.Default or min)
 	return obj
 end
+end
 
 ----------------------------------------------------------------------
--- v3.2: Code, Space, Image, Tag, Popup, TabSection, Dialog,
---       Flags + Config (executor), tombol buka (mobile)
+-- src/Core/Filesystem.lua
 ----------------------------------------------------------------------
+MODULES["Core/Filesystem"] = function(...)
+-- NexUI | Core/Filesystem | Cek dukungan writefile/readfile dan pembuat folder.
+local NX = ...
 
 local function fsOk()
 	return type(writefile) == "function" and type(readfile) == "function" and type(isfile) == "function"
@@ -2081,6 +2338,19 @@ local function ensureFolder(path)
 		end)
 	end
 end
+
+NX.ensureFolder = ensureFolder
+NX.fsOk = fsOk
+end
+
+----------------------------------------------------------------------
+-- src/Core/Registry.lua
+----------------------------------------------------------------------
+MODULES["Core/Registry"] = function(...)
+-- NexUI | Core/Registry | Pendaftaran owner (Window/Dock) dan Library:Unload.
+local NX = ...
+
+local Library = NX.Library
 
 -- Nama owner (Window/Dock) harus unik: eksekusi ulang script mengganti UI lama.
 local function claim(name, owner)
@@ -2104,9 +2374,17 @@ function Library:Unload()
 	Library.Flags = {}
 end
 
+NX.claim = claim
+end
+
 ----------------------------------------------------------------------
--- Gambar dari URL (butuh executor: request + writefile + getcustomasset)
+-- src/Core/Images.lua
 ----------------------------------------------------------------------
+MODULES["Core/Images"] = function(...)
+-- NexUI | Core/Images | Library:ResolveImage, gambar dari URL (executor).
+local NX = ...
+
+local Library, ensureFolder, fsOk = NX.Library, NX.ensureFolder, NX.fsOk
 
 function Library:ResolveImage(src)
 	if type(src) == "number" then
@@ -2137,10 +2415,16 @@ function Library:ResolveImage(src)
 	local ok, asset = pcall(getcustomasset, file)
 	return ok and asset or ""
 end
+end
 
 ----------------------------------------------------------------------
--- Elemen
+-- src/Elements/Space.lua
 ----------------------------------------------------------------------
+MODULES["Elements/Space"] = function(...)
+-- NexUI | Elements/Space | AddSpace.
+local NX = ...
+
+local Elements, create = NX.Elements, NX.create
 
 function Elements:AddSpace(h)
 	self._order = (self._order or 0) + 1
@@ -2151,6 +2435,18 @@ function Elements:AddSpace(h)
 		Parent = self.Container,
 	})
 end
+end
+
+----------------------------------------------------------------------
+-- src/Elements/Code.lua
+----------------------------------------------------------------------
+MODULES["Elements/Code"] = function(...)
+-- NexUI | Elements/Code | AddCode (blok kode dengan syntax highlight).
+local NX = ...
+
+local Elements, R, bind, corner = NX.Elements, NX.R, NX.bind, NX.corner
+local create, fire, fontFace, label = NX.create, NX.fire, NX.fontFace, NX.label
+local padding, stroke = NX.padding, NX.stroke
 
 -- Syntax highlight Lua sederhana (RichText)
 local LUA_KW = {}
@@ -2319,6 +2615,18 @@ function Elements:AddCode(o)
 	end
 	return obj
 end
+end
+
+----------------------------------------------------------------------
+-- src/Elements/Image.lua
+----------------------------------------------------------------------
+MODULES["Elements/Image"] = function(...)
+-- NexUI | Elements/Image | AddImage.
+local NX = ...
+
+local Elements, Library, R, TweenService = NX.Elements, NX.Library, NX.R, NX.TweenService
+local bind, corner, create, label = NX.bind, NX.corner, NX.create, NX.label
+local stroke, tween = NX.stroke, NX.tween
 
 function Elements:AddImage(o)
 	o = o or {}
@@ -2400,6 +2708,17 @@ function Elements:AddImage(o)
 	end
 	return obj
 end
+end
+
+----------------------------------------------------------------------
+-- src/Elements/Tag.lua
+----------------------------------------------------------------------
+MODULES["Elements/Tag"] = function(...)
+-- NexUI | Elements/Tag | AddTag.
+local NX = ...
+
+local Elements, bind, circle, create = NX.Elements, NX.bind, NX.circle, NX.create
+local fire, fontFace, label, tween = NX.fire, NX.fontFace, NX.label, NX.tween
 
 -- Pill kecil. Items = { "New", { Text = "Beta", Color = Color3 | "Accent" } }
 function Elements:AddTag(o)
@@ -2499,6 +2818,19 @@ function Elements:AddTag(o)
 	end
 	return obj
 end
+end
+
+----------------------------------------------------------------------
+-- src/Elements/Popup.lua
+----------------------------------------------------------------------
+MODULES["Elements/Popup"] = function(...)
+-- NexUI | Elements/Popup | AddPopup.
+local NX = ...
+
+local Elements, R, availableSize, bind = NX.Elements, NX.R, NX.availableSize, NX.bind
+local corner, create, fire, fontFace = NX.corner, NX.create, NX.fire, NX.fontFace
+local guiOrigin, newRow, padding, rowLabel = NX.guiOrigin, NX.newRow, NX.padding, NX.rowLabel
+local stroke, tween = NX.stroke, NX.tween
 
 -- Menu aksi yang menempel di tombolnya. Items = { "A", "B" }
 function Elements:AddPopup(o)
@@ -2622,6 +2954,18 @@ function Elements:AddPopup(o)
 	end)
 	return obj
 end
+end
+
+----------------------------------------------------------------------
+-- src/Elements/TabSection.lua
+----------------------------------------------------------------------
+MODULES["Elements/TabSection"] = function(...)
+-- NexUI | Elements/TabSection | AddTabSection (sub-tab dalam satu halaman).
+local NX = ...
+
+local Elements, R, bind = NX.Elements, NX.R, NX.bind
+local corner, create, fire, fontFace = NX.corner, NX.create, NX.fire, NX.fontFace
+local padding, stroke, tween = NX.padding, NX.stroke, NX.tween
 
 -- Sub-tab di dalam satu halaman.
 --   local ts = tab:AddTabSection({ Tabs = { "Info", "Opsi" } })
@@ -2721,10 +3065,19 @@ function Elements:AddTabSection(o)
 	end
 	return obj
 end
+end
 
 ----------------------------------------------------------------------
--- Dialog (modal) -- Window:Dialog / Dock:Dialog / section:Dialog
+-- src/Components/Dialog.lua
 ----------------------------------------------------------------------
+MODULES["Components/Dialog"] = function(...)
+-- NexUI | Components/Dialog | Dialog modal: Window:Dialog / Dock:Dialog / section:Dialog.
+local NX = ...
+
+local Elements, R, Themable, availableSize = NX.Elements, NX.R, NX.Themable, NX.availableSize
+local bind, corner, create, fire = NX.bind, NX.corner, NX.create, NX.fire
+local fontFace, label, padding, stroke = NX.fontFace, NX.label, NX.padding, NX.stroke
+local tween = NX.tween
 
 function Themable:Dialog(o)
 	o = o or {}
@@ -2856,12 +3209,17 @@ end
 function Elements:Dialog(o)
 	return self.Window:Dialog(o)
 end
+end
 
 ----------------------------------------------------------------------
--- Flags + Config (butuh writefile/readfile; di Studio hanya Flags)
---   Toggle{ Name = "ESP", Flag = "esp" }  -> Library.Flags.esp
---   Library:SaveConfig("legit") / :LoadConfig("legit") / :GetConfigs()
+-- src/Core/Config.lua
 ----------------------------------------------------------------------
+MODULES["Core/Config"] = function(...)
+-- NexUI | Core/Config | Flags + config (simpan/muat/auto-load) dan pembungkus elemen yang punya Flag.
+local NX = ...
+
+local Elements, HttpService, Library, ensureFolder = NX.Elements, NX.HttpService, NX.Library, NX.ensureFolder
+local fsOk, parseHex = NX.fsOk, NX.parseHex
 
 local function encodeValue(v)
 	local t = typeof(v)
@@ -3058,6 +3416,16 @@ end
 Elements.AddInput = Elements.AddTextBox
 Elements.AddProgressBar = Elements.AddProgress
 Elements.AddColorpicker = Elements.AddColorPicker
+end
+
+----------------------------------------------------------------------
+-- src/Elements/ConfigManager.lua
+----------------------------------------------------------------------
+MODULES["Elements/ConfigManager"] = function(...)
+-- NexUI | Elements/ConfigManager | AddConfigManager (panel simpan/muat/hapus/auto-load).
+local NX = ...
+
+local Elements, Library, fsOk = NX.Elements, NX.Library, NX.fsOk
 
 -- Panel Config siap pakai: nama, daftar, Simpan / Muat / Hapus / Auto-load
 function Elements:AddConfigManager(o)
@@ -3146,10 +3514,17 @@ function Elements:AddConfigManager(o)
 		list:Refresh(Library:GetConfigs())
 	end }
 end
+end
 
 ----------------------------------------------------------------------
--- Tab / Section
+-- src/Components/Tab.lua
 ----------------------------------------------------------------------
+MODULES["Components/Tab"] = function(...)
+-- NexUI | Components/Tab | Tab dan Section (bisa di-collapse) + newPage.
+local NX = ...
+
+local Elements, bind, create = NX.Elements, NX.bind, NX.create
+local label, makeIcon, padding, tween = NX.label, NX.makeIcon, NX.padding, NX.tween
 
 local Tab = {}
 Tab.__index = Tab
@@ -3264,15 +3639,132 @@ local function newPage(owner, parent)
 	return page
 end
 
+NX.Tab = Tab
+NX.newPage = newPage
+end
+
 ----------------------------------------------------------------------
--- Window
+-- src/Components/Notify.lua
 ----------------------------------------------------------------------
+MODULES["Components/Notify"] = function(...)
+-- NexUI | Components/Notify | Notifikasi: slot bertumpuk, geser dan fade masuk/keluar.
+local NX = ...
+
+local R, bind, corner = NX.R, NX.bind, NX.corner
+local create, label, makeIcon, padding = NX.create, NX.label, NX.makeIcon, NX.padding
+local stroke, tween = NX.stroke, NX.tween
+
+local TYPES = {
+	Success = { "check", Color3.fromRGB(34, 197, 94) },
+	Warning = { "info", Color3.fromRGB(245, 158, 11) },
+	Error = { "x", Color3.fromRGB(239, 68, 68) },
+	Info = { "info", nil },
+}
+
+local SLIDE = 36 -- jarak geser masuk / keluar (px)
+
+-- Notifikasi. Tiap notifikasi punya "slot" (holder) yang tingginya di-tween, jadi
+-- notifikasi lain bergeser halus saat yang baru masuk atau yang lama pergi, tidak melompat.
+local function notify(self, o)
+	o = o or {}
+	local holder = create("Frame", {
+		Size = UDim2.new(1, 0, 0, 0),
+		BackgroundTransparency = 1,
+		Parent = self._notifHolder,
+	})
+	local n = create("CanvasGroup", {
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Position = UDim2.fromOffset(SLIDE, 0),
+		GroupTransparency = 1,
+		Parent = holder,
+	}, { corner(R.Row + 2), stroke(self, "Stroke"), padding(12) })
+	bind(self, n, "BackgroundColor3", "Surface")
+
+	local ty = TYPES[o.Type or ""]
+	local ic = makeIcon(self, n, o.Icon or (ty and ty[1]), 18, function(t)
+		return (ty and ty[2]) or t.Accent
+	end)
+	local textX = ic and 28 or 0
+	label(self, {
+		Position = UDim2.fromOffset(textX, 0),
+		Size = UDim2.new(1, -textX, 0, 18),
+		Text = o.Title or "Notification",
+		TextSize = 13,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = n,
+	}, "Bold", "Text")
+	label(self, {
+		Position = UDim2.fromOffset(textX, 20),
+		Size = UDim2.new(1, -textX, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Text = o.Content or "",
+		TextSize = 12,
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		Parent = n,
+	}, "Regular", "SubText")
+
+	-- Masuk: tunggu layout selesai (tinggi otomatis), lalu buka slot + geser + fade.
+	task.spawn(function()
+		for _ = 1, 10 do
+			if n.AbsoluteSize.Y > 0 then
+				break
+			end
+			task.wait()
+		end
+		if not holder.Parent then
+			return
+		end
+		local h = n.AbsoluteSize.Y
+		if h <= 0 then
+			h = 64
+		end
+		tween(holder, { Size = UDim2.new(1, 0, 0, h) }, 0.38, Enum.EasingStyle.Quint)
+		tween(n, { Position = UDim2.fromOffset(0, 0) }, 0.55, Enum.EasingStyle.Quint)
+		tween(n, { GroupTransparency = 0 }, 0.28, Enum.EasingStyle.Quad)
+	end)
+
+	-- Keluar: fade + geser keluar, lalu slot menutup supaya yang di bawah naik halus.
+	task.delay(o.Duration or 4, function()
+		if not holder.Parent then
+			return
+		end
+		tween(n, { GroupTransparency = 1 }, 0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		tween(n, { Position = UDim2.fromOffset(SLIDE, 0) }, 0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
+		task.wait(0.2)
+		if not holder.Parent then
+			return
+		end
+		tween(holder, { Size = UDim2.new(1, 0, 0, 0) }, 0.32, Enum.EasingStyle.Quint).Completed:Wait()
+		holder:Destroy()
+	end)
+end
+
+NX.notify = notify
+end
+
+----------------------------------------------------------------------
+-- src/Components/Window.lua
+----------------------------------------------------------------------
+MODULES["Components/Window"] = function(...)
+-- NexUI | Components/Window | Window: sidebar tab + panel.
+local NX = ...
+
+local Library, R, Tab, Themable = NX.Library, NX.R, NX.Tab, NX.Themable
+local UserInputService, availableSize, bind, claim = NX.UserInputService, NX.availableSize, NX.bind, NX.claim
+local corner, create, fontFace, getMetrics = NX.corner, NX.create, NX.fontFace, NX.getMetrics
+local initTheme, isMove, isPointer, label = NX.initTheme, NX.isMove, NX.isPointer, NX.label
+local makeIcon, newPage, newScreenGui, padding = NX.makeIcon, NX.newPage, NX.newScreenGui, NX.padding
+local stroke, tween = NX.stroke, NX.tween
 
 local Window = {}
 Window.__index = Window
 for k, v in pairs(Themable) do
 	Window[k] = v
 end
+Window.Notify = NX.notify
 
 function Window:_relayout()
 	if not self._size then
@@ -3367,57 +3859,6 @@ function Window:AddTab(name, icon)
 	end
 	self:_relayout()
 	return tab
-end
-
-function Window:Notify(o)
-	o = o or {}
-	local n = create("CanvasGroup", {
-		Size = UDim2.new(1, 0, 0, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
-		GroupTransparency = 1,
-		Parent = self._notifHolder,
-	}, { corner(R.Row + 2), stroke(self, "Stroke"), padding(12), create("UIScale", { Scale = 0.9 }) })
-	bind(self, n, "BackgroundColor3", "Surface")
-
-	local types = {
-		Success = { "check", Color3.fromRGB(34, 197, 94) },
-		Warning = { "info", Color3.fromRGB(245, 158, 11) },
-		Error = { "x", Color3.fromRGB(239, 68, 68) },
-		Info = { "info", nil },
-	}
-	local ty = types[o.Type or ""]
-	local ic = makeIcon(self, n, o.Icon or (ty and ty[1]), 18, function(t)
-		return (ty and ty[2]) or t.Accent
-	end)
-	local textX = ic and 28 or 0
-	label(self, {
-		Position = UDim2.fromOffset(textX, 0),
-		Size = UDim2.new(1, -textX, 0, 18),
-		Text = o.Title or "Notification",
-		TextSize = 13,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Parent = n,
-	}, "Bold", "Text")
-	label(self, {
-		Position = UDim2.fromOffset(textX, 20),
-		Size = UDim2.new(1, -textX, 0, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
-		Text = o.Content or "",
-		TextSize = 12,
-		TextWrapped = true,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextYAlignment = Enum.TextYAlignment.Top,
-		Parent = n,
-	}, "Regular", "SubText")
-
-	tween(n, { GroupTransparency = 0 }, 0.25)
-	tween(n.UIScale, { Scale = 1 }, 0.4, Enum.EasingStyle.Back)
-	task.delay(o.Duration or 4, function()
-		if n.Parent then
-			tween(n, { GroupTransparency = 1 }, 0.25).Completed:Wait()
-			n:Destroy()
-		end
-	end)
 end
 
 function Window:Toggle(v)
@@ -3646,6 +4087,18 @@ function Library:CreateWindow(opts)
 	return win
 end
 
+NX.Window = Window
+end
+
+----------------------------------------------------------------------
+-- src/Components/Dashes.lua
+----------------------------------------------------------------------
+MODULES["Components/Dashes"] = function(...)
+-- NexUI | Components/Dashes | Garis putus-putus untuk ghost snap Dock.
+local NX = ...
+
+local bind, create = NX.bind, NX.create
+
 ----------------------------------------------------------------------
 -- Dash outline (ghost snap). UIStroke tidak punya mode putus-putus,
 -- jadi garisnya dibuat dari frame kecil sepanjang kontur rounded-rect.
@@ -3711,9 +4164,26 @@ local function buildDashes(owner, parent, w, h, radius)
 	end
 end
 
+NX.buildDashes = buildDashes
+end
+
 ----------------------------------------------------------------------
--- Dock (panel icon di tepi layar, overflow titik tiga, bisa digeser + snap)
+-- src/Components/Dock.lua
 ----------------------------------------------------------------------
+MODULES["Components/Dock"] = function(...)
+-- NexUI | Components/Dock | Dock: bar tile di tepi layar, panel, menu titik tiga, drag + snap.
+local NX = ...
+
+local RunService = NX.RunService
+
+local Library, R, Tab, Themable = NX.Library, NX.R, NX.Tab, NX.Themable
+local UserInputService, Window, activeColor, applyIcon = NX.UserInputService, NX.Window, NX.activeColor, NX.applyIcon
+local availableSize, bind, buildDashes, circle = NX.availableSize, NX.bind, NX.buildDashes, NX.circle
+local claim, corner, create, fire = NX.claim, NX.corner, NX.create, NX.fire
+local fontFace, getMetrics, guiOrigin, initTheme = NX.fontFace, NX.getMetrics, NX.guiOrigin, NX.initTheme
+local isMove, isPointer, label, makeIcon = NX.isMove, NX.isPointer, NX.label, NX.makeIcon
+local newPage, newScreenGui, padding, stroke = NX.newPage, NX.newScreenGui, NX.padding, NX.stroke
+local tween = NX.tween
 
 local Dock = {}
 Dock.__index = Dock
@@ -3798,6 +4268,7 @@ function Library:CreateDock(opts)
 		Parent = gui,
 	}, { corner(R.Bar), stroke(dock, "Stroke"), padding(pad), barLayout })
 	bind(dock, bar, "BackgroundColor3", "Surface")
+	local barScale = create("UIScale", { Scale = 1, Parent = bar })
 
 	-- Panel konten (CanvasGroup supaya bisa fade)
 	local panel = create("CanvasGroup", {
@@ -3808,6 +4279,7 @@ function Library:CreateDock(opts)
 		Parent = gui,
 	}, { corner(R.Panel), stroke(dock, "Stroke") })
 	bind(dock, panel, "BackgroundColor3", "Background")
+	local panelScale = create("UIScale", { Scale = 1, Parent = panel })
 
 	local header = create("Frame", {
 		Size = UDim2.new(1, 0, 0, HH),
@@ -3867,12 +4339,13 @@ function Library:CreateDock(opts)
 		bind(dock, closeBtn, "TextColor3", "SubText")
 	end
 
-	dock._pages = create("Frame", {
+	dock._pages = create("CanvasGroup", {
 		Position = UDim2.fromOffset(0, HH),
 		Size = UDim2.new(1, 0, 1, -HH),
 		BackgroundTransparency = 1,
 		Parent = panel,
 	})
+	local pages = dock._pages
 	local dim = create("Frame", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = Color3.new(0, 0, 0),
@@ -3901,9 +4374,10 @@ function Library:CreateDock(opts)
 		ZIndex = 20,
 		Parent = gui,
 	})
-	local popup = create("Frame", {
+	local popup = create("CanvasGroup", {
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Size = UDim2.fromOffset(M.Touch and 170 or 160, 0),
+		GroupTransparency = 1,
 		Visible = false,
 		ZIndex = 40,
 		Parent = gui,
@@ -3914,6 +4388,7 @@ function Library:CreateDock(opts)
 		create("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
 	bind(dock, popup, "BackgroundColor3", "Surface")
+	local popupScale = create("UIScale", { Scale = 1, Parent = popup })
 
 	-- Notifikasi (pojok kanan atas supaya tidak bentrok dengan dock)
 	dock._notifHolder = create("Frame", {
@@ -4025,10 +4500,11 @@ function Library:CreateDock(opts)
 		if g then
 			g.frame:Destroy()
 		end
-		local f = create("Frame", {
+		local f = create("CanvasGroup", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Size = UDim2.fromOffset(dims.X, dims.Y),
 			BackgroundTransparency = 1,
+			GroupTransparency = 1,
 			Visible = false,
 			Parent = ghostHolder,
 		})
@@ -4037,22 +4513,60 @@ function Library:CreateDock(opts)
 		return f
 	end
 
+	local function fadeOutGhost(f, t)
+		tween(f, { GroupTransparency = 1 }, t, Enum.EasingStyle.Quad).Completed:Connect(function(state)
+			if state == Enum.PlaybackState.Completed then
+				f.Visible = false
+			end
+		end)
+	end
+
+	-- Ghost muncul dengan fade. Pindah ke sisi lain dengan orientasi sama = meluncur,
+	-- orientasi beda = cross-fade.
 	local function showGhost(edge)
 		local a = availableSize(gui)
 		local isV = (edge == "Left" or edge == "Right")
-		for _, g in pairs(ghosts) do
-			g.frame.Visible = false
-		end
 		local f = ghostFor(isV, barDims(isV))
 		local c = snapCenter(edge, a)
-		f.Position = UDim2.fromOffset(c.X, c.Y)
-		f.Visible = true
+		local goal = UDim2.fromOffset(c.X, c.Y)
+		for _, g in pairs(ghosts) do
+			if g.frame ~= f and g.frame.Visible then
+				fadeOutGhost(g.frame, 0.12)
+			end
+		end
 		ghostHolder.Visible = true
+		if f.Visible and f.GroupTransparency < 0.5 then
+			tween(f, { Position = goal }, 0.32, Enum.EasingStyle.Quint)
+		else
+			f.Position = goal
+			f.GroupTransparency = 1
+			f.Visible = true
+			tween(f, { GroupTransparency = 0 }, 0.22, Enum.EasingStyle.Quad)
+		end
 	end
 
 	local function hideGhost()
-		ghostHolder.Visible = false
+		for _, g in pairs(ghosts) do
+			if g.frame.Visible then
+				fadeOutGhost(g.frame, 0.16)
+			end
+		end
 	end
+
+	-- Notifikasi ada di pojok kanan atas; kalau dock di Top, turunkan supaya tidak menimpa bar.
+	local function placeNotifs(animate)
+		local y = 16
+		if position == "Top" then
+			y = margin + barDims(false).Y + 10
+		end
+		local goal = UDim2.new(1, -16, 0, y)
+		if animate then
+			tween(dock._notifHolder, { Position = goal }, 0.4, Enum.EasingStyle.Quint)
+		else
+			dock._notifHolder.Position = goal
+		end
+	end
+	placeNotifs(false)
 
 	----------------------------------------------------------------
 	-- Logika
@@ -4081,14 +4595,20 @@ function Library:CreateDock(opts)
 		panel.Size = UDim2.fromOffset(w, h)
 		panel.Position = offsetPos(basePos, slide)
 		panel.GroupTransparency = 1
+		panelScale.Scale = 0.9
 		panel.Visible = true
-		tween(panel, { GroupTransparency = 0, Position = basePos }, 0.2)
+		-- tumbuh dari sisi bar (anchor panel menempel ke bar), fade cepat, geser lebih lambat
+		tween(panel, { GroupTransparency = 0 }, 0.22, Enum.EasingStyle.Quad)
+		tween(panel, { Position = basePos }, 0.45, Enum.EasingStyle.Quint)
+		tween(panelScale, { Scale = 1 }, 0.5, Enum.EasingStyle.Back)
 	end
 
 	local function hidePanel()
 		token = token + 1
 		local my = token
-		local tw = tween(panel, { GroupTransparency = 1, Position = offsetPos(panel.Position, slide) }, 0.15)
+		tween(panel, { GroupTransparency = 1 }, 0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		tween(panel, { Position = offsetPos(panel.Position, slide) }, 0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
+		local tw = tween(panelScale, { Scale = 0.94 }, 0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
 		tw.Completed:Connect(function()
 			if token == my then
 				panel.Visible = false
@@ -4099,9 +4619,9 @@ function Library:CreateDock(opts)
 	local function setDim(on)
 		if on and dock._open then
 			dim.Visible = true
-			tween(dim, { BackgroundTransparency = 0.55 }, 0.15)
+			tween(dim, { BackgroundTransparency = 0.55 }, 0.2)
 		else
-			local tw = tween(dim, { BackgroundTransparency = 1 }, 0.15)
+			local tw = tween(dim, { BackgroundTransparency = 1 }, 0.2)
 			tw.Completed:Connect(function()
 				if not popupOpen then
 					dim.Visible = false
@@ -4114,51 +4634,97 @@ function Library:CreateDock(opts)
 		return dock._open and dock._active == tab
 	end
 
+	local popupToken = 0
+	local swapToken = 0
+
+	-- Menu titik tiga menutup dengan fade; klik di luar langsung tembus ke bawah.
+	local function hidePopup()
+		popupToken = popupToken + 1
+		local my = popupToken
+		popupOpen = false
+		catcher.Visible = false
+		setDim(false)
+		tween(popup, { GroupTransparency = 1 }, 0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		local tw = tween(popupScale, { Scale = 0.92 }, 0.16, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
+		tw.Completed:Connect(function()
+			if popupToken == my then
+				popup.Visible = false
+			end
+		end)
+	end
+
 	closePopup = function()
 		if not popupOpen then
 			return
 		end
-		popupOpen = false
-		popup.Visible = false
-		catcher.Visible = false
-		setDim(false)
+		hidePopup()
 		render()
 	end
 
-	local function openTab(tab)
-		local wasOpen = dock._open
-		if popupOpen then
-			popupOpen = false
-			popup.Visible = false
-			catcher.Visible = false
-			setDim(false)
-		end
-		dock._active = tab
-		dock._open = true
-		for _, t in ipairs(dock._tabs) do
-			t._page.Visible = (t == tab)
-		end
+	local function setHeader(tab)
 		title.Text = tab.Name
 		local hasIcon = applyIcon(headerIcon, tab._iconName)
 		headerIcon.Visible = hasIcon
 		title.Position = UDim2.fromOffset(hasIcon and (M.Icon + 26) or 14, 0)
-		if not wasOpen then
-			showPanel()
+	end
+
+	local function openTab(tab)
+		local wasOpen = dock._open
+		local prev = dock._active
+		if popupOpen then
+			hidePopup()
+		end
+		dock._active = tab
+		dock._open = true
+		swapToken = swapToken + 1
+		if not wasOpen or prev == nil or prev == tab then
+			-- panel baru dibuka (atau tab sama): tanpa transisi isi, panel sendiri yang beranimasi
+			pages.GroupTransparency = 0
+			title.TextTransparency = 0
+			headerIcon.ImageTransparency = 0
+			for _, t in ipairs(dock._tabs) do
+				t._page.Visible = (t == tab)
+				t._page.Position = UDim2.fromOffset(0, 0)
+			end
+			setHeader(tab)
+			if not wasOpen then
+				showPanel()
+			end
+		else
+			-- ganti tab saat panel terbuka: isi fade keluar, lalu halaman baru geser masuk
+			-- dari arah tab-nya; judul + icon header cross-fade.
+			local my = swapToken
+			local dir = ((table.find(dock._tabs, tab) or 0) >= (table.find(dock._tabs, prev) or 0)) and 1 or -1
+			tween(pages, { GroupTransparency = 1 }, 0.09, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			tween(title, { TextTransparency = 1 }, 0.09, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			tween(headerIcon, { ImageTransparency = 1 }, 0.09, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			task.delay(0.09, function()
+				if swapToken ~= my then
+					return
+				end
+				for _, t in ipairs(dock._tabs) do
+					t._page.Visible = (t == tab)
+				end
+				tab._page.Position = UDim2.fromOffset(22 * dir, 0)
+				setHeader(tab)
+				tween(tab._page, { Position = UDim2.fromOffset(0, 0) }, 0.42, Enum.EasingStyle.Quint)
+				tween(pages, { GroupTransparency = 0 }, 0.24, Enum.EasingStyle.Quad)
+				tween(title, { TextTransparency = 0 }, 0.24, Enum.EasingStyle.Quad)
+				tween(headerIcon, { ImageTransparency = 0 }, 0.24, Enum.EasingStyle.Quad)
+			end)
 		end
 		render()
 	end
 
 	local function closePanel()
 		if popupOpen then
-			popupOpen = false
-			popup.Visible = false
-			catcher.Visible = false
-			setDim(false)
+			hidePopup()
 		end
 		if not dock._open then
 			render()
 			return
 		end
+		swapToken = swapToken + 1
 		dock._open = false
 		hidePanel()
 		render()
@@ -4199,6 +4765,16 @@ function Library:CreateDock(opts)
 				TextTruncate = Enum.TextTruncate.AtEnd,
 				Parent = row,
 			}, "Bold", "Text")
+			row.MouseEnter:Connect(function()
+				if not active then
+					tween(row, { BackgroundColor3 = dock.Theme.Stroke })
+				end
+			end)
+			row.MouseLeave:Connect(function()
+				if not active then
+					tween(row, { BackgroundColor3 = dock.Theme.Element })
+				end
+			end)
 			row.MouseButton1Click:Connect(function()
 				openTab(tab)
 			end)
@@ -4207,9 +4783,11 @@ function Library:CreateDock(opts)
 
 	openPopup = function()
 		if dock._closeOnMore and dock._open then
+			swapToken = swapToken + 1
 			dock._open = false
 			hidePanel()
 		end
+		popupToken = popupToken + 1
 		popupOpen = true
 		render()
 		buildPopup()
@@ -4230,9 +4808,14 @@ function Library:CreateDock(opts)
 			popup.AnchorPoint = Vector2.new(0, 1)
 			popup.Position = UDim2.fromOffset(bp.X + bs.X + 8, bp.Y + bs.Y - pad)
 		end
+		-- muncul dari sudut yang menempel ke bar (anchor sudah di sisi bar)
+		popup.GroupTransparency = 1
+		popupScale.Scale = 0.9
 		popup.Visible = true
 		catcher.Visible = true
 		setDim(true)
+		tween(popup, { GroupTransparency = 0 }, 0.16, Enum.EasingStyle.Quad)
+		tween(popupScale, { Scale = 1 }, 0.4, Enum.EasingStyle.Back)
 	end
 
 	----------------------------------------------------------------
@@ -4244,6 +4827,8 @@ function Library:CreateDock(opts)
 	local snapTween
 	local targetEdge
 	local reopenAfterDrag = false
+	local dragTarget, dragPos, dragLoop
+	local snapToken = 0
 
 	local function blockedByDrag()
 		return dragging or (os.clock() - lastDragEnd) < 0.25
@@ -4263,8 +4848,16 @@ function Library:CreateDock(opts)
 		}
 	end
 
+	local function stopFollow()
+		if dragLoop then
+			dragLoop:Disconnect()
+			dragLoop = nil
+		end
+	end
+
 	local function startDrag()
 		dragging = true
+		snapToken = snapToken + 1
 		if snapTween then
 			snapTween:Cancel()
 			snapTween = nil
@@ -4278,13 +4871,22 @@ function Library:CreateDock(opts)
 		end
 		bar.AnchorPoint = Vector2.new(0.5, 0.5)
 		bar.Position = UDim2.fromOffset(press.center.X, press.center.Y)
+		dragTarget, dragPos = press.center, press.center
 		targetEdge = nil
+		-- bar "terangkat" sedikit selama digeser
+		tween(barScale, { Scale = 1.07 }, 0.3, Enum.EasingStyle.Back)
+		-- bar mengejar jari/kursor dengan redaman eksponensial (tidak patah-patah walau input tersendat)
+		stopFollow()
+		dragLoop = RunService.RenderStepped:Connect(function(dt)
+			dragPos = dragPos:Lerp(dragTarget, 1 - math.exp(-dt * 26))
+			bar.Position = UDim2.fromOffset(dragPos.X, dragPos.Y)
+		end)
 	end
 
 	local function moveDrag(c)
 		local a = availableSize(gui)
 		c = Vector2.new(math.clamp(c.X, 0, a.X), math.clamp(c.Y, 0, a.Y))
-		bar.Position = UDim2.fromOffset(c.X, c.Y)
+		dragTarget = c
 		local edge = nearestEdge(c, a)
 		if edge ~= targetEdge then
 			targetEdge = edge
@@ -4296,8 +4898,9 @@ function Library:CreateDock(opts)
 		local a = availableSize(gui)
 		local changed = (edge ~= position)
 		setPlacementVars(edge)
+		placeNotifs(true)
 		local c = snapCenter(edge, a)
-		local tw = tween(bar, { Position = UDim2.fromOffset(c.X, c.Y) }, 0.24, Enum.EasingStyle.Quint)
+		local tw = tween(bar, { Position = UDim2.fromOffset(c.X, c.Y) }, 0.45, Enum.EasingStyle.Quint)
 		snapTween = tw
 		tw.Completed:Connect(function(state)
 			if state == Enum.PlaybackState.Completed and snapTween == tw then
@@ -4305,8 +4908,14 @@ function Library:CreateDock(opts)
 				placeBar(edge)
 			end
 		end)
+		-- panel muncul lagi setelah bar hampir sampai, bukan sebelum bar tiba di sisi barunya
 		if reopenAfterDrag and dock._open then
-			showPanel()
+			local my = snapToken
+			task.delay(0.2, function()
+				if my == snapToken and dock._open and not dragging then
+					showPanel()
+				end
+			end)
 		end
 		reopenAfterDrag = false
 		if changed then
@@ -4317,7 +4926,9 @@ function Library:CreateDock(opts)
 	local function endDrag()
 		dragging = false
 		lastDragEnd = os.clock()
+		stopFollow()
 		hideGhost()
+		tween(barScale, { Scale = 1 }, 0.5, Enum.EasingStyle.Back)
 		local edge = targetEdge or position
 		targetEdge = nil
 		snapTo(edge)
@@ -4354,112 +4965,204 @@ function Library:CreateDock(opts)
 	-- Render tile
 	----------------------------------------------------------------
 
-	render = function()
-		for _, t in ipairs(dock._tiles) do
-			t:Destroy()
-		end
-		dock._tiles = {}
+	local tileMap = {} -- [tab | "more"] = { btn, icon, st, scale, ... }
 
+	local function newTile(key, iconName, fallbackText, onClick)
+		local st = { active = false }
+		local b = create("TextButton", {
+			Size = UDim2.fromOffset(T, T),
+			Text = "",
+			AutoButtonColor = false,
+			Parent = bar,
+		}, { corner(math.floor(T * 0.3)) })
+		bind(dock, b, "BackgroundColor3", function(t)
+			return st.active and activeColor(t) or t.Element
+		end)
+		local ic = makeIcon(dock, b, iconName, M.Icon, function(t)
+			return st.active and t.Accent or t.SubText
+		end)
+		if ic then
+			ic.AnchorPoint = Vector2.new(0.5, 0.5)
+			ic.Position = UDim2.fromScale(0.5, 0.5)
+		else
+			b.Text = fallbackText
+			b.FontFace = fontFace(dock, "Bold")
+			b.TextSize = M.Text + 2
+			bind(dock, b, "TextColor3", function(t)
+				return st.active and t.Accent or t.SubText
+			end)
+		end
+
+		-- tekan = mengecil, lepas = membal kembali; hover = warna menyala halus
+		local sc = create("UIScale", { Scale = 1, Parent = b })
+		local function release()
+			tween(sc, { Scale = 1 }, 0.42, Enum.EasingStyle.Back)
+		end
+		b.MouseButton1Down:Connect(function()
+			tween(sc, { Scale = 0.88 }, 0.1, Enum.EasingStyle.Quad)
+		end)
+		b.MouseButton1Up:Connect(release)
+		b.MouseEnter:Connect(function()
+			if not st.active then
+				tween(b, { BackgroundColor3 = dock.Theme.Stroke })
+			end
+		end)
+		b.MouseLeave:Connect(function()
+			release()
+			tween(b, { BackgroundColor3 = st.active and activeColor(dock.Theme) or dock.Theme.Element })
+		end)
+		b.InputBegan:Connect(beginPress)
+		b.MouseButton1Click:Connect(function()
+			if blockedByDrag() then
+				return
+			end
+			onClick()
+		end)
+		return { key = key, btn = b, icon = ic, st = st, scale = sc, iconName = iconName }
+	end
+
+	local function setTileActive(e, active)
+		if e.st.active == active then
+			return
+		end
+		e.st.active = active
+		local th = dock.Theme
+		tween(e.btn, { BackgroundColor3 = active and activeColor(th) or th.Element }, 0.24)
+		if e.icon then
+			tween(e.icon, { ImageColor3 = active and th.Accent or th.SubText }, 0.24)
+		else
+			tween(e.btn, { TextColor3 = active and th.Accent or th.SubText }, 0.24)
+		end
+	end
+
+	-- icon tile titik tiga berubah mengikuti tab di menu: cross-fade, bukan ganti mendadak
+	local function setTileIcon(e, iconName)
+		if e.iconName == iconName then
+			return
+		end
+		e.iconName = iconName
+		local old = e.icon
+		local ic = makeIcon(dock, e.btn, iconName, M.Icon, function(t)
+			return e.st.active and t.Accent or t.SubText
+		end)
+		if ic then
+			ic.AnchorPoint = Vector2.new(0.5, 0.5)
+			ic.Position = UDim2.fromScale(0.5, 0.5)
+			ic.ImageTransparency = 1
+			tween(ic, { ImageTransparency = 0 }, 0.22)
+		end
+		if old then
+			tween(old, { ImageTransparency = 1 }, 0.16).Completed:Connect(function()
+				old:Destroy()
+			end)
+		end
+		e.icon = ic
+	end
+
+	-- badge titik tiga kecil: penanda tile ini masih membuka menu (muncul/hilang dengan pop)
+	local function setBadge(e, on)
+		if on and not e.badge then
+			local bs = create("UIScale", { Scale = 0 })
+			local badge = create("Frame", {
+				AnchorPoint = Vector2.new(1, 1),
+				Position = UDim2.new(1, 3, 1, 3),
+				Size = UDim2.fromOffset(20, 11),
+				ZIndex = 2,
+				Parent = e.btn,
+			}, {
+				corner(6),
+				stroke(dock, "Stroke"),
+				bs,
+				create("UIListLayout", {
+					FillDirection = Enum.FillDirection.Horizontal,
+					Padding = UDim.new(0, 2),
+					HorizontalAlignment = Enum.HorizontalAlignment.Center,
+					VerticalAlignment = Enum.VerticalAlignment.Center,
+				}),
+			})
+			bind(dock, badge, "BackgroundColor3", "Surface")
+			for _ = 1, 3 do
+				local dot = create("Frame", {
+					Size = UDim2.fromOffset(3, 3),
+					BorderSizePixel = 0,
+					Parent = badge,
+				}, { circle() })
+				bind(dock, dot, "BackgroundColor3", "SubText")
+			end
+			tween(bs, { Scale = 1 }, 0.4, Enum.EasingStyle.Back)
+			e.badge, e.badgeScale = badge, bs
+		elseif not on and e.badge then
+			local badge = e.badge
+			tween(e.badgeScale, { Scale = 0 }, 0.16, Enum.EasingStyle.Quint, Enum.EasingDirection.In).Completed:Connect(function()
+				badge:Destroy()
+			end)
+			e.badge, e.badgeScale = nil, nil
+		end
+	end
+
+	-- Sinkronkan tile dengan state. Tile dibuat sekali lalu dipakai terus; yang berubah cuma
+	-- warna/icon (di-tween), jadi bar tidak berkedip tiap panel dibuka, ditutup atau diganti.
+	render = function()
 		local n = #dock._tabs
 		local overflow = n > maxVisible
 		local shown = overflow and maxVisible or n
-		local order = 0
-
-		local function newTile(iconName, fallbackText, active, onClick)
-			order = order + 1
-			local b = create("TextButton", {
-				Size = UDim2.fromOffset(T, T),
-				Text = "",
-				AutoButtonColor = false,
-				LayoutOrder = order,
-				Parent = bar,
-			}, { corner(math.floor(T * 0.3)) })
-			bind(dock, b, "BackgroundColor3", function(t)
-				return active and activeColor(t) or t.Element
-			end)
-			local ic = makeIcon(dock, b, iconName, M.Icon, function(t)
-				return active and t.Accent or t.SubText
-			end)
-			if ic then
-				ic.AnchorPoint = Vector2.new(0.5, 0.5)
-				ic.Position = UDim2.fromScale(0.5, 0.5)
-			else
-				b.Text = fallbackText
-				b.FontFace = fontFace(dock, "Bold")
-				b.TextSize = M.Text + 2
-				bind(dock, b, "TextColor3", function(t)
-					return active and t.Accent or t.SubText
-				end)
-			end
-			if not active then
-				b.MouseEnter:Connect(function()
-					tween(b, { BackgroundColor3 = dock.Theme.Stroke })
-				end)
-				b.MouseLeave:Connect(function()
-					tween(b, { BackgroundColor3 = dock.Theme.Element })
-				end)
-			end
-			b.InputBegan:Connect(beginPress)
-			b.MouseButton1Click:Connect(function()
-				if blockedByDrag() then
-					return
-				end
-				onClick()
-			end)
-			table.insert(dock._tiles, b)
-			return b
-		end
+		local wanted = {}
 
 		for i = 1, shown do
 			local tab = dock._tabs[i]
-			newTile(tab._iconName, string.upper(string.sub(tab.Name, 1, 1)), tileActive(tab), function()
-				if tileActive(tab) then
-					closePanel()
-				else
-					openTab(tab)
+			wanted[tab] = true
+			local e = tileMap[tab]
+			if not e then
+				e = newTile(tab, tab._iconName, string.upper(string.sub(tab.Name, 1, 1)), function()
+					if tileActive(tab) then
+						closePanel()
+					else
+						openTab(tab)
+					end
+				end)
+				tileMap[tab] = e
+				e.st.active = tileActive(tab)
+				e.btn.BackgroundColor3 = e.st.active and activeColor(dock.Theme) or dock.Theme.Element
+				if e.icon then
+					e.icon.ImageColor3 = e.st.active and dock.Theme.Accent or dock.Theme.SubText
 				end
-			end)
+			end
+			e.btn.LayoutOrder = i
+			setTileActive(e, tileActive(tab))
 		end
 
 		if overflow then
+			wanted.more = true
 			local activeIdx = dock._active and table.find(dock._tabs, dock._active)
 			local inOverflow = dock._open and activeIdx and activeIdx > maxVisible
 			local iconName = inOverflow and dock._active._iconName or (opts.MoreIcon or "ellipsis")
-			local more = newTile(iconName, "...", (inOverflow or popupOpen) and true or false, function()
-				if popupOpen then
-					closePopup()
-				else
-					openPopup()
-				end
-			end)
-			if inOverflow then
-				-- badge titik tiga kecil: penanda tile ini masih membuka menu
-				local badge = create("Frame", {
-					AnchorPoint = Vector2.new(1, 1),
-					Position = UDim2.new(1, 3, 1, 3),
-					Size = UDim2.fromOffset(20, 11),
-					ZIndex = 2,
-					Parent = more,
-				}, {
-					corner(6),
-					stroke(dock, "Stroke"),
-					create("UIListLayout", {
-						FillDirection = Enum.FillDirection.Horizontal,
-						Padding = UDim.new(0, 2),
-						HorizontalAlignment = Enum.HorizontalAlignment.Center,
-						VerticalAlignment = Enum.VerticalAlignment.Center,
-					}),
-				})
-				bind(dock, badge, "BackgroundColor3", "Surface")
-				for _ = 1, 3 do
-					local dot = create("Frame", {
-						Size = UDim2.fromOffset(3, 3),
-						BorderSizePixel = 0,
-						Parent = badge,
-					}, { circle() })
-					bind(dock, dot, "BackgroundColor3", "SubText")
-				end
+			local e = tileMap.more
+			if not e then
+				e = newTile("more", iconName, "...", function()
+					if popupOpen then
+						closePopup()
+					else
+						openPopup()
+					end
+				end)
+				tileMap.more = e
 			end
+			e.btn.LayoutOrder = shown + 1
+			setTileIcon(e, iconName)
+			setTileActive(e, (inOverflow or popupOpen) and true or false)
+			setBadge(e, inOverflow and true or false)
+		end
+
+		for key, e in pairs(tileMap) do
+			if not wanted[key] then
+				tileMap[key] = nil
+				e.btn:Destroy()
+			end
+		end
+
+		dock._tiles = {}
+		for _, e in pairs(tileMap) do
+			table.insert(dock._tiles, e.btn)
 		end
 	end
 	dock._render = render
@@ -4483,6 +5186,7 @@ function Library:CreateDock(opts)
 		closePopup()
 		setPlacementVars(edge)
 		placeBar(edge)
+		placeNotifs(true)
 		if dock._open then
 			showPanel()
 		end
@@ -4539,9 +5243,16 @@ function Library:CreateDock(opts)
 	render()
 	return dock
 end
+end
+
+local ORDER = { "Core/Services", "Core/State", "Core/Themes", "Core/Metrics", "Core/Util", "Core/Gui", "Core/Theme", "Core/Icons", "Elements/Base", "Elements/Label", "Elements/Paragraph", "Elements/Button", "Elements/Toggle", "Elements/Slider", "Elements/TextBox", "Elements/Dropdown", "Elements/ColorSwatches", "Elements/AccentPicker", "Elements/ThemeControls", "Core/Pointer", "Elements/Divider", "Elements/Keybind", "Elements/MultiDropdown", "Elements/ColorPicker", "Elements/Stepper", "Elements/Progress", "Core/Filesystem", "Core/Registry", "Core/Images", "Elements/Space", "Elements/Code", "Elements/Image", "Elements/Tag", "Elements/Popup", "Elements/TabSection", "Components/Dialog", "Core/Config", "Elements/ConfigManager", "Components/Tab", "Components/Notify", "Components/Window", "Components/Dashes", "Components/Dock" }
+local NX = {}
+for _, name in ipairs(ORDER) do
+	MODULES[name](NX)
+end
 
 pcall(function()
-	getgenv().NexUI = Library
+	getgenv().NexUI = NX.Library
 end)
 
-return Library
+return NX.Library

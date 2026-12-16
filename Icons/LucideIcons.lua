@@ -3,7 +3,7 @@
 	(https://lucide.dev, lisensi ISC). NexUI mewarnai icon lewat ImageColor3, jadi ikut tema.
 
 	Pakai (sebelum CreateDock / CreateWindow):
-	  NexUI:LoadIconSet("lucide", "https://raw.githubusercontent.com/oxxsha/NexUI/main/LucideIcons.lua")
+	  NexUI:LoadIconSet("lucide", "https://raw.githubusercontent.com/oxxsha/NexUI/main/Icons/LucideIcons.lua")
 
 	Butuh executor dengan writefile + isfile + getcustomasset. Kalau tidak ada, file ini mengembalikan
 	tabel kosong dan NexUI memakai huruf/simbol sederhana sebagai pengganti.

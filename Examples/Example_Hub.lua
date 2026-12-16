@@ -1,9 +1,9 @@
 --[[
-	Contoh hub NexUI v3.3 versi WINDOW (sidebar + panel). Untuk versi bar/dock lihat Example_Dock.lua.
+	Contoh hub NexUI v3.4 versi WINDOW (sidebar + panel). Untuk versi bar/dock lihat Example_Dock.lua.
 	Jalan di executor (loadstring) maupun Studio.
 
 	EXECUTOR
-	  1. Upload nexui.lua ke GitHub / host raw (atau taruh di folder workspace executor).
+	  1. Upload repo ini ke GitHub / host raw (atau taruh di folder workspace executor).
 	  2. local NexUI = loadstring(game:HttpGet("https://raw.githubusercontent.com/oxxsha/NexUI/main/nexui.lua"))()
 	     atau dari file lokal: local NexUI = loadstring(readfile("nexui.lua"))()
 
@@ -20,7 +20,7 @@ end
 
 -- Icon gambar (Lucide). Butuh executor dengan writefile + getcustomasset; kalau tidak ada,
 -- icon otomatis jadi huruf/simbol sederhana.
-NexUI:LoadIconSet("lucide", "https://raw.githubusercontent.com/oxxsha/NexUI/main/LucideIcons.lua")
+NexUI:LoadIconSet("lucide", "https://raw.githubusercontent.com/oxxsha/NexUI/main/Icons/LucideIcons.lua")
 
 NexUI.ConfigFolder = "MyHub" -- folder config di workspace executor
 
