@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.5.0
+- **Dock jadi UI utama.** Window dihapus; `Library:CreateWindow(opts)` sekarang alias ke `CreateDock`
+  (`Size` dipetakan ke `PanelSize`), jadi hub lama tetap jalan. Ditambah `Library:Create(opts)`.
+- `Examples/Example_Hub.lua` dihapus; `Examples/Example_Dock.lua` jadi contoh tunggal (executor dan Studio).
+
 ## 3.4.0
 
 **Struktur**

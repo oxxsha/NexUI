@@ -1,12 +1,8 @@
 # NexUI
 
-UI library untuk Roblox (Luau) **v3.4.0**. Jalan di Studio (ModuleScript) dan di executor (`loadstring`).
-
-Dua bentuk UI:
-
-- **Dock**: bar kecil di tepi layar, tap tile membuka panel, tile berlebih masuk menu titik tiga,
-  bar bisa digeser dan snap ke kiri / kanan / atas / bawah.
-- **Window**: window dengan sidebar tab dan panel.
+UI library untuk Roblox (Luau) **v3.5.0**. Satu bentuk UI: **Dock**, bar kecil di tepi layar. Tap tile membuka panel,
+tile berlebih masuk menu titik tiga, bar bisa digeser dan snap ke kiri / kanan / atas / bawah.
+Dipakai sama untuk hub executor (`loadstring`) dan game di Studio (ModuleScript).
 
 Elemen: toggle, slider, dropdown (single/multi), keybind, color picker, stepper, tombol, tag, kode,
 dialog, notifikasi. Tema live (Dark/Light, style Nex/Geist, aksen), config manager (simpan/muat/auto-load).
@@ -28,14 +24,10 @@ Home:AddSection("Welcome"):AddToggle({ Name = "Feature", Flag = "feature", Defau
 
 Contoh lengkap: [`Examples/Example_Dock.lua`](Examples/Example_Dock.lua).
 
-## Window di executor
+## Skrip lama (CreateWindow)
 
-```lua
-local NexUI = loadstring(game:HttpGet("https://raw.githubusercontent.com/oxxsha/NexUI/main/nexui.lua"))()
-local Window = NexUI:CreateWindow({ Name = "MyHub", Title = "My Hub" })
-```
-
-Contoh lengkap: [`Examples/Example_Hub.lua`](Examples/Example_Hub.lua).
+`NexUI:CreateWindow({ ... })` masih bisa dipakai: sekarang hanya nama lain untuk `CreateDock` (`Size` jadi `PanelSize`).
+Seluruh API tab/section/elemen sama, jadi hub lama langsung tampil sebagai Dock. `NexUI:Create(opts)` juga sama.
 
 ## Pakai di Studio
 
@@ -44,7 +36,11 @@ Contoh lengkap: [`Examples/Example_Hub.lua`](Examples/Example_Hub.lua).
 
 ```lua
 local NexUI = require(game:GetService("ReplicatedStorage"):WaitForChild("UILibrary"))
+local Dock = NexUI:CreateDock({ Name = "MyGame", Position = "Bottom" })
 ```
+
+Parent GUI otomatis: `gethui()` di executor, `PlayerGui` di Studio. `Examples/Example_Dock.lua` otomatis memilih
+`loadstring` atau `require` sesuai lingkungan.
 
 ## Struktur repo
 
@@ -57,12 +53,11 @@ NexUI/
 │   ├── modules.txt    urutan muat modul
 │   ├── Core/          services, state, tema, util, icon, config, registry, gambar
 │   ├── Elements/      satu file per elemen (Toggle, Slider, Dropdown, ...)
-│   └── Components/    Window, Dock, Tab/Section, Notify, Dialog, Dashes
+│   └── Components/    Dock, Tab/Section, Notify, Dialog, Dashes
 ├── Icons/
 │   └── LucideIcons.lua
 ├── Examples/
-│   ├── Example_Dock.lua
-│   └── Example_Hub.lua
+│   └── Example_Dock.lua
 ├── README.md
 └── CHANGELOG.md
 ```

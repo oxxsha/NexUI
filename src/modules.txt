@@ -38,6 +38,5 @@ Core/Config
 Elements/ConfigManager
 Components/Tab
 Components/Notify
-Components/Window
 Components/Dashes
 Components/Dock

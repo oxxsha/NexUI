@@ -1,5 +1,5 @@
 --[[
-	Contoh hub NexUI v3.4 versi DOCK: bar kecil di tepi layar, tile ke-4 dst masuk menu titik tiga,
+	Contoh hub NexUI v3.5 (Dock): bar kecil di tepi layar, tile ke-4 dst masuk menu titik tiga,
 	tap tile buka panel, bar bisa digeser dan snap ke Left / Right / Top / Bottom.
 	Tidak ada tombol minimize dan tombol buka bulat: bar itu sendiri yang selalu terlihat.
 

@@ -3,7 +3,7 @@ local NX = ...
 
 local Library = {}
 Library.__index = Library
-Library.Version = "3.4.0"
+Library.Version = "3.5.0"
 Library.ParentMode = "Auto" -- "Auto" | "PlayerGui"
 Library.Parent = nil -- isi Instance sendiri untuk menimpa
 Library.ConfigFolder = "NexUI" -- folder config/cache di executor

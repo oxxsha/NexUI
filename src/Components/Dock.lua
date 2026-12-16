@@ -4,7 +4,7 @@ local NX = ...
 local RunService = NX.RunService
 
 local Library, R, Tab, Themable = NX.Library, NX.R, NX.Tab, NX.Themable
-local UserInputService, Window, activeColor, applyIcon = NX.UserInputService, NX.Window, NX.activeColor, NX.applyIcon
+local UserInputService, notify, activeColor, applyIcon = NX.UserInputService, NX.notify, NX.activeColor, NX.applyIcon
 local availableSize, bind, buildDashes, circle = NX.availableSize, NX.bind, NX.buildDashes, NX.circle
 local claim, corner, create, fire = NX.claim, NX.corner, NX.create, NX.fire
 local fontFace, getMetrics, guiOrigin, initTheme = NX.fontFace, NX.getMetrics, NX.guiOrigin, NX.initTheme
@@ -14,7 +14,7 @@ local tween = NX.tween
 
 local Dock = {}
 Dock.__index = Dock
-Dock.Notify = Window.Notify
+Dock.Notify = notify
 for k, v in pairs(Themable) do
 	Dock[k] = v
 end
@@ -1069,4 +1069,16 @@ function Library:CreateDock(opts)
 
 	render()
 	return dock
+end
+
+-- Dock adalah UI utama NexUI. Library:Create dan Library:CreateWindow hanya nama lain:
+-- skrip lama yang memakai CreateWindow({ Name, Title, Size, ... }) otomatis mendapat Dock.
+function Library:Create(opts)
+	return Library:CreateDock(opts)
+end
+
+function Library:CreateWindow(opts)
+	opts = table.clone(opts or {})
+	opts.PanelSize = opts.PanelSize or opts.Size
+	return Library:CreateDock(opts)
 end
