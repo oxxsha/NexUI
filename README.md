@@ -1,6 +1,6 @@
 # NexUI
 
-UI library untuk Roblox (Luau) v3.3. Jalan di Studio (ModuleScript) dan di executor (`loadstring`).
+UI library untuk Roblox (Luau) v3.3.1. Jalan di Studio (ModuleScript) dan di executor (`loadstring`).
 
 Dua bentuk UI:
 
@@ -53,11 +53,14 @@ local NexUI = require(game:GetService("ReplicatedStorage"):WaitForChild("UILibra
 | `nexui.lua` | library utama |
 | `Example_Dock.lua` | contoh hub versi Dock (bar + panel) |
 | `Example_Hub.lua` | contoh hub versi Window (sidebar + panel) |
+| `LucideIcons.lua` | 23 icon Lucide (PNG di-embed) untuk executor |
 
 ## Icon
 
-Tanpa icon set, icon tampil sebagai glyph teks. Untuk icon gambar, muat set Lucide:
+Icon gambar (Lucide) dimuat dari `LucideIcons.lua`. Butuh executor dengan `writefile` dan `getcustomasset`:
 
 ```lua
 NexUI:LoadIconSet("lucide", "https://raw.githubusercontent.com/oxxsha/NexUI/main/LucideIcons.lua")
 ```
+
+Tanpa itu (atau di executor yang tidak mendukungnya), icon tampil sebagai huruf atau simbol ASCII sederhana.

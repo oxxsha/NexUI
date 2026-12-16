@@ -18,8 +18,9 @@ else
 	NexUI = require(game:GetService("ReplicatedStorage"):WaitForChild("UILibrary"))
 end
 
--- Opsional: icon lucide dll. Tanpa ini icon tampil sebagai glyph teks otomatis.
--- NexUI:LoadIconSet("lucide", "https://raw.githubusercontent.com/oxxsha/NexUI/main/LucideIcons.lua")
+-- Icon gambar (Lucide). Butuh executor dengan writefile + getcustomasset; kalau tidak ada,
+-- icon otomatis jadi huruf/simbol sederhana.
+NexUI:LoadIconSet("lucide", "https://raw.githubusercontent.com/oxxsha/NexUI/main/LucideIcons.lua")
 
 NexUI.ConfigFolder = "MyHub" -- folder config di workspace executor
 

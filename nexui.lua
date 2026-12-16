@@ -3,6 +3,11 @@
 	Taruh di ReplicatedStorage dengan nama "UILibrary" (nama lama dipertahankan
 	supaya script v2 tetap jalan), dipakai dari LocalScript.
 
+	Baru di v3.3.1
+	- Glyph cadangan icon hanya memakai karakter ASCII (sebelumnya simbol yang tidak ada di font Roblox
+	  tampil sebagai kotak).
+	- LucideIcons.lua: 23 icon PNG (di-embed) untuk executor. Library:LoadIconSet("lucide", url).
+
 	Baru di v3.3
 	- Dihapus dari Window: tombol minimize dan tombol buka bulat (OpenButton, ikon garis tiga).
 	  Untuk panel yang menciut jadi bar di tepi layar, pakai Library:CreateDock (lihat Example_Dock.lua).
@@ -88,7 +93,7 @@ end
 
 local Library = {}
 Library.__index = Library
-Library.Version = "3.3.0"
+Library.Version = "3.3.1"
 Library.ParentMode = "Auto" -- "Auto" | "PlayerGui"
 Library.Parent = nil -- isi Instance sendiri untuk menimpa
 Library.ConfigFolder = "NexUI" -- folder config/cache di executor
@@ -661,11 +666,13 @@ local function applyIcon(img, icon)
 end
 
 Library.GlyphIcons = {
-	x = "×", close = "×", minus = "–", plus = "+", check = "✓",
-	["chevron-down"] = "▾", ["chevron-up"] = "▴", ["chevron-right"] = "›", ["chevron-left"] = "‹",
-	ellipsis = "•••", menu = "☰", house = "⌂", home = "⌂", settings = "⚙", cog = "⚙",
-	sliders = "≡", ["sliders-horizontal"] = "≡", palette = "◐", info = "i", bell = "!",
-	star = "★", heart = "♥", user = "☺", users = "☺", search = "⌕", copy = "❐",
+	-- Hanya karakter ASCII: font Roblox (Gotham) tidak punya simbol seperti ⌂ ⚙ ☰ ▾ dan menampilkannya sebagai kotak.
+	-- Untuk icon gambar muat set Lucide: Library:LoadIconSet("lucide", url LucideIcons.lua).
+	x = "x", close = "x", minus = "-", plus = "+", check = "v",
+	["chevron-down"] = "v", ["chevron-up"] = "^", ["chevron-right"] = ">", ["chevron-left"] = "<",
+	ellipsis = "...", menu = "=", house = "H", home = "H", settings = "S", cog = "S",
+	sliders = "=", ["sliders-horizontal"] = "=", palette = "P", info = "i", bell = "!",
+	star = "*", heart = "+", user = "U", users = "U", search = "?", copy = "C", sword = "/",
 }
 
 local function glyphFor(icon)
