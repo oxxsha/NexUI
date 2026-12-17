@@ -1,0 +1,20 @@
+# Opsional: salin file ini ke .github/workflows/check.yml (lewat web GitHub: Add file > Create new file).
+# Menjaga nexui.lua selalu sama dengan hasil build src/, dan memastikan hasilnya bisa dikompilasi Luau.
+name: check
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Urutan modul dan impor konsisten
+        run: python3 build.py --check
+      - name: Build ulang
+        run: python3 build.py
+      - name: nexui.lua harus sama dengan hasil build
+        run: git diff --exit-code nexui.lua
+      - name: Kompilasi Luau
+        run: |
+          curl -sL -o luau.zip https://github.com/luau-lang/luau/releases/latest/download/luau-ubuntu.zip
+          unzip -q luau.zip
+          ./luau-compile --text nexui.lua > /dev/null

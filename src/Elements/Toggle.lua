@@ -1,6 +1,8 @@
 -- NexUI | Elements/Toggle | AddToggle.
 local NX = ...
 
+local pressable = NX.pressable
+
 local Elements, bind, circle, create = NX.Elements, NX.bind, NX.circle, NX.create
 local fire, newRow, rowLabel, tween = NX.fire, NX.newRow, NX.rowLabel, NX.tween
 
@@ -33,6 +35,7 @@ function Elements:AddToggle(o)
 		Text = "",
 		Parent = row,
 	})
+	pressable(hit, row, 0.985)
 
 	-- Knob memanjang saat ditekan (efek "liquid"), lalu memantul ke posisi akhir.
 	local function knobGoal(pressed)

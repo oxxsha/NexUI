@@ -1,6 +1,8 @@
 -- NexUI | Elements/Button | AddButton.
 local NX = ...
 
+local pressable = NX.pressable
+
 local Elements, create, fire, makeIcon = NX.Elements, NX.create, NX.fire, NX.makeIcon
 local newRow, rowLabel, tween = NX.newRow, NX.rowLabel, NX.tween
 
@@ -16,6 +18,7 @@ function Elements:AddButton(o)
 		AutoButtonColor = false,
 		Parent = row,
 	})
+	pressable(btn, row, 0.97)
 	local ic = makeIcon(W, row, o.Icon, W.Metrics.Icon, "SubText")
 	if ic then
 		ic.AnchorPoint = Vector2.new(1, 0.5)

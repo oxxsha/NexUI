@@ -1,7 +1,7 @@
 -- NexUI | Core/Util | Pembantu dasar: create, corner, padding, tween, fire, deteksi pointer.
 local NX = ...
 
-local TweenService = NX.TweenService
+local Library, TweenService = NX.Library, NX.TweenService
 
 local function create(class, props, children)
 	local inst = Instance.new(class)
@@ -36,7 +36,7 @@ end
 local function tween(inst, props, t, style, dir)
 	local tw = TweenService:Create(
 		inst,
-		TweenInfo.new(t or 0.15, style or Enum.EasingStyle.Quint, dir or Enum.EasingDirection.Out),
+		TweenInfo.new(Library.ReduceMotion and 0 or (t or 0.15), style or Enum.EasingStyle.Quint, dir or Enum.EasingDirection.Out),
 		props
 	)
 	tw:Play()

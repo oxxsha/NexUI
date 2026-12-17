@@ -1,6 +1,8 @@
 -- NexUI | Elements/Stepper | AddStepper.
 local NX = ...
 
+local pressable = NX.pressable
+
 local Elements, R, bind, corner = NX.Elements, NX.R, NX.bind, NX.corner
 local create, fire, fontFace, isPointer = NX.create, NX.fire, NX.fontFace, NX.isPointer
 local label, newRow, rowLabel, stroke = NX.label, NX.newRow, NX.rowLabel, NX.stroke
@@ -35,6 +37,7 @@ function Elements:AddStepper(o)
 		}, { corner(R.Row - 3), stroke(W, "Stroke") })
 		bind(W, b, "BackgroundColor3", "Background")
 		bind(W, b, "TextColor3", "Text")
+		pressable(b, b, 0.86)
 		return b
 	end
 	local minus = stepButton("-", 0)

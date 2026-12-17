@@ -81,6 +81,9 @@ function Tab:AddSection(name, opts)
 	fit(false)
 
 	local s = setmetatable({ Window = W, Container = content, _order = 0 }, Section)
+	if W._secReg then
+		W._secReg[frame] = s
+	end
 	function s:SetCollapsed(v)
 		collapsed = v and true or false
 		fit(true)

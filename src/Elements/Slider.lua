@@ -71,6 +71,7 @@ function Elements:AddSlider(o)
 	end
 	local function stopDrag()
 		dragging = false
+		W._uiDrag = false
 		tween(thumb, { Size = UDim2.fromOffset(14, 14) }, 0.3, Enum.EasingStyle.Back)
 		if scroller then
 			scroller.ScrollingEnabled = true
@@ -80,6 +81,7 @@ function Elements:AddSlider(o)
 	row.InputBegan:Connect(function(input)
 		if isPointer(input) then
 			dragging = true
+			W._uiDrag = true
 			tween(thumb, { Size = UDim2.fromOffset(20, 20) }, 0.25, Enum.EasingStyle.Back)
 			-- cegah halaman ikut scroll saat slider digeser (penting di HP)
 			scroller = row:FindFirstAncestorWhichIsA("ScrollingFrame")

@@ -11,6 +11,7 @@ local fontFace, getMetrics, guiOrigin, initTheme = NX.fontFace, NX.getMetrics, N
 local isMove, isPointer, label, makeIcon = NX.isMove, NX.isPointer, NX.label, NX.makeIcon
 local newPage, newScreenGui, padding, stroke = NX.newPage, NX.newScreenGui, NX.padding, NX.stroke
 local tween = NX.tween
+local loadDockSettings, pressable, setupDockExtras = NX.loadDockSettings, NX.pressable, NX.setupDockExtras
 
 local Dock = {}
 Dock.__index = Dock
@@ -45,7 +46,7 @@ function Dock:Destroy()
 end
 
 function Library:CreateDock(opts)
-	opts = opts or {}
+	opts = loadDockSettings(table.clone(opts or {}))
 
 	local M = getMetrics()
 	local position = opts.Position or "Right"
@@ -72,6 +73,8 @@ function Library:CreateDock(opts)
 		_active = nil,
 		_closeOnMore = opts.CloseOnMore or false,
 		_draggable = (opts.Draggable ~= false),
+		_rowReg = setmetatable({}, { __mode = "k" }),
+		_secReg = setmetatable({}, { __mode = "k" }),
 	}, Dock)
 	initTheme(dock, opts)
 	claim(opts.Name or "NexDock", dock)
@@ -149,6 +152,7 @@ function Library:CreateDock(opts)
 		Parent = header,
 	}, { corner(R.Item - 2) })
 	bind(dock, closeBtn, "BackgroundColor3", "Element")
+	pressable(closeBtn, closeBtn, 0.85)
 	closeBtn.MouseEnter:Connect(function()
 		tween(closeBtn, { BackgroundTransparency = 0 })
 	end)
@@ -705,7 +709,7 @@ function Library:CreateDock(opts)
 		-- bar mengejar jari/kursor dengan redaman eksponensial (tidak patah-patah walau input tersendat)
 		stopFollow()
 		dragLoop = RunService.RenderStepped:Connect(function(dt)
-			dragPos = dragPos:Lerp(dragTarget, 1 - math.exp(-dt * 26))
+			dragPos = dragPos:Lerp(dragTarget, Library.ReduceMotion and 1 or (1 - math.exp(-dt * 26)))
 			bar.Position = UDim2.fromOffset(dragPos.X, dragPos.Y)
 		end)
 	end
@@ -1174,9 +1178,7 @@ function Library:CreateDock(opts)
 		tween(bar, { BackgroundTransparency = 0 }, 0.3)
 	end
 
-	if opts.Background then
-		dock:SetBackground(opts.Background)
-	end
+	setupDockExtras(dock, { gui = gui, panel = panel, header = header, pages = pages, HH = HH, M = M, title = title }, opts)
 
 	render()
 	return dock

@@ -15,11 +15,22 @@ local function newRow(self, height)
 		Parent = self.Container,
 	}, { corner(R.Row), stroke(W, "Stroke") })
 	bind(W, row, "BackgroundColor3", "Element")
+	if W._glass then
+		row.BackgroundTransparency = W._glass
+	end
+	if W._rowReg then
+		W._rowReg[row] = { owner = self }
+	end
+	self._lastRow = row
 	return row
 end
 
 local function rowLabel(self, row, text, rightPad)
 	local W = self.Window
+	local reg = W._rowReg and W._rowReg[row]
+	if reg then
+		reg.text = tostring(text)
+	end
 	return label(W, {
 		Position = UDim2.fromOffset(14, 0),
 		Size = UDim2.new(1, -(14 + (rightPad or 14)), 1, 0),

@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.7.0
+- **Glass**: `Glass = true` / `Dock:SetGlass(v)`, baris elemen semi-transparan agar Background terlihat.
+- **Persist**: `Persist = true` menyimpan posisi, tema, aksen, glass, dan background ke `NexUI/dock_<Name>.json`
+  lalu memuatnya lagi; `SaveSettings` / `ResetSettings`.
+- **ReduceMotion**: `Library:SetReduceMotion(true)` / `Dock:SetReduceMotion(true)` / opsi `ReduceMotion`.
+- **Swipe tab**: geser horizontal di panel untuk ganti tab (tertahan di ujung, tidak bentrok dengan slider/scroll).
+- **Pencarian**: `Search = true` menambah tombol cari di header; filter elemen dan sembunyikan section kosong.
+- **Tooltip**: opsi `Tooltip = "teks"` di semua elemen `Add*`.
+- Feedback tekan (mengecil lalu membal) juga di AddButton, AddToggle, AddStepper, AddDropdown, dan tombol header.
+- `ci/check.yml`: GitHub Action opsional untuk memastikan `nexui.lua` sama dengan hasil build.
+
 ## 3.6.0
 - Dock bisa diberi background gambar: `CreateDock({ Background = ... })`, `Dock:SetBackground(src, opts)`,
   `Dock:ClearBackground()`. Sumber: `rbxassetid://ID`, angka ID, atau URL (executor). Opsi `Transparency`,

@@ -1,6 +1,6 @@
 # NexUI
 
-UI library untuk Roblox (Luau) **v3.6.0**. Satu bentuk UI: **Dock**, bar kecil di tepi layar. Tap tile membuka panel,
+UI library untuk Roblox (Luau) **v3.7.0**. Satu bentuk UI: **Dock**, bar kecil di tepi layar. Tap tile membuka panel,
 tile berlebih masuk menu titik tiga, bar bisa digeser dan snap ke kiri / kanan / atas / bawah.
 Dipakai sama untuk hub executor (`loadstring`) dan game di Studio (ModuleScript).
 
@@ -43,6 +43,33 @@ Opsi tabel: `Transparency` (0 = penuh, default 0.35), `ScaleType` (`Crop` defaul
 ID harus **Image asset**, bukan Decal id. URL butuh executor dengan `request`, `writefile`, dan `getcustomasset`
 (gambar disimpan di cache folder config); kalau tidak ada, background dilewati dengan peringatan di console.
 
+## Fitur Dock
+
+```lua
+local Dock = NexUI:CreateDock({
+	Name = "MyHub",
+	Glass = true,        -- baris elemen semi-transparan (true = 0.45, atau angka 0..1)
+	Search = true,       -- tombol cari di header panel
+	Persist = true,      -- simpan posisi, tema, aksen, glass, background ke NexUI/dock_<Name>.json
+	ReduceMotion = false,
+	SwipeTabs = true,    -- geser kiri/kanan di panel untuk ganti tab (default aktif)
+})
+
+Dock:SetGlass(0.3)            Dock:GetGlass()
+Dock:SetReduceMotion(true)    -- juga: NexUI:SetReduceMotion(true)
+Dock:Search("esp")            -- isi pencarian lewat kode, Dock:Search("") menutup
+Dock:SaveSettings()           Dock:ResetSettings()
+
+Section:AddToggle({ Name = "ESP", Tooltip = "Tampilkan kotak di pemain" })  -- Tooltip untuk semua elemen
+```
+
+- **Glass** paling terasa bersama `Background`: baris elemen jadi tembus pandang, gambarnya kelihatan di sela-selanya.
+- **Persist** menyimpan lewat `writefile` (executor). Nilai tersimpan menimpa opsi default saat Dock dibuat lagi;
+  `Dock:ResetSettings()` menghapusnya.
+- **Swipe tab** tidak aktif saat slider atau color picker sedang digeser, dan tidak bentrok dengan scroll vertikal.
+- **ReduceMotion** membuat semua tween selesai seketika.
+- Semua tombol dan toggle punya feedback tekan (mengecil lalu membal).
+
 ## Skrip lama (CreateWindow)
 
 `NexUI:CreateWindow({ ... })` masih bisa dipakai: sekarang hanya nama lain untuk `CreateDock` (`Size` jadi `PanelSize`).
@@ -70,13 +97,14 @@ NexUI/
 ├── build.py           gabung src/ jadi nexui.lua
 ├── src/
 │   ├── modules.txt    urutan muat modul
-│   ├── Core/          services, state, tema, util, icon, config, registry, gambar
+│   ├── Core/          services, state, tema, util, motion, hints, icon, config, registry, gambar
 │   ├── Elements/      satu file per elemen (Toggle, Slider, Dropdown, ...)
 │   └── Components/    Dock, Tab/Section, Notify, Dialog, Dashes
 ├── Icons/
 │   └── LucideIcons.lua
 ├── Examples/
 │   └── Example_Dock.lua
+├── ci/check.yml       opsional: GitHub Action pengecek build (lihat isinya)
 ├── README.md
 └── CHANGELOG.md
 ```

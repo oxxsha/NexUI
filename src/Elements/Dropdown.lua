@@ -1,6 +1,8 @@
 -- NexUI | Elements/Dropdown | AddDropdown.
 local NX = ...
 
+local pressable = NX.pressable
+
 local Elements, R, bind, corner = NX.Elements, NX.R, NX.bind, NX.corner
 local create, fire, fontFace, label = NX.create, NX.fire, NX.fontFace, NX.label
 local makeIcon, newRow, rowLabel, tween = NX.makeIcon, NX.newRow, NX.rowLabel, NX.tween
@@ -34,6 +36,7 @@ function Elements:AddDropdown(o)
 		Text = "",
 		Parent = row,
 	})
+	pressable(head, row, 0.985)
 	local list = create("ScrollingFrame", {
 		Position = UDim2.fromOffset(0, HEAD),
 		Size = UDim2.new(1, 0, 1, -HEAD),

@@ -3,6 +3,7 @@ Core/State
 Core/Themes
 Core/Metrics
 Core/Util
+Core/Motion
 Core/Gui
 Core/Theme
 Core/Icons
@@ -36,7 +37,9 @@ Elements/TabSection
 Components/Dialog
 Core/Config
 Elements/ConfigManager
+Core/Hints
 Components/Tab
 Components/Notify
 Components/Dashes
+Components/DockExtras
 Components/Dock

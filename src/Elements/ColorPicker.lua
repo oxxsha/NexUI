@@ -163,6 +163,7 @@ function Elements:AddColorPicker(o)
 		refresh()
 	end
 	local function begin(mode, input)
+		W._uiDrag = true
 		drag = mode
 		-- cegah halaman ikut scroll saat digeser (penting di HP)
 		scroller = row:FindFirstAncestorWhichIsA("ScrollingFrame")
@@ -172,6 +173,7 @@ function Elements:AddColorPicker(o)
 		update(input)
 	end
 	local function stop()
+		W._uiDrag = false
 		drag = nil
 		if scroller then
 			scroller.ScrollingEnabled = true

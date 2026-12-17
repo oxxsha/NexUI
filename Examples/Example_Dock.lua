@@ -32,6 +32,13 @@ local Dock = NexUI:CreateDock({
 	ToggleKey = Enum.KeyCode.RightShift, -- sembunyikan / tampilkan seluruh bar (PC)
 	-- Background = "rbxassetid://0", -- gambar latar: rbxassetid://ID, angka ID, atau URL png/jpg
 	-- (opsi lengkap: { Image = ..., Transparency = 0.3, ScaleType = "Crop", Target = "Panel" | "Bar" | "Both" })
+	-- Opsi tambahan (semua opsional):
+	-- Glass = true,         -- baris elemen semi-transparan supaya Background terlihat (atau angka 0..1)
+	-- Search = true,        -- tombol cari di header panel (filter elemen berdasarkan nama)
+	-- Persist = true,       -- ingat posisi, tema, aksen, glass, dan background antar sesi (butuh writefile)
+	-- ReduceMotion = true,  -- matikan animasi (HP lemah)
+	-- SwipeTabs = false,    -- nonaktifkan geser kiri/kanan untuk ganti tab
+	-- Elemen bisa diberi Tooltip = "keterangan", mis. AddToggle({ Name = "ESP", Tooltip = "Tampilkan kotak di pemain" })
 })
 
 ----------------------------------------------------------------------
